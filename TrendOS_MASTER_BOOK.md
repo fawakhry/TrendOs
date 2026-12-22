@@ -6762,7 +6762,7 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 <a id="trend-print"></a>
 ## 14. Trend Print — تجهيز بروفة من صف أوردر الطباعة ومحادثة واتساب ويب
 
-**22 ديسمبر 2026، القاهرة • TP-16 • نسخة 0.4.0 • نجح اختبار OpenAI ببيانات اصطناعية، اقتران Windows معلق.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
+**22 ديسمبر 2026، القاهرة • TP-17 • نسخة 0.4.1 • نجح اختبار OpenAI ببيانات اصطناعية، اقتران Windows معلق.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
 
 ### ما طلبه المالك وما وصل إليه التنفيذ
 
@@ -6805,6 +6805,10 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 تستخدم الإضافة Chrome Native Messaging وحساب Windows الحالي، دون خدمة تستمع على منفذ. ملف الربط لا يعمل بمفرده دون مفتاح الجهاز. لا ترفع ملفات البيئة أو الربط أو أي سر. يصل النموذج إلى البيانات المرسلة فقط ولا يمتلك أدوات تنفيذ. تُراجع أرقام الأجزاء وأنواعها وتكرار الصور والعبارة المنقولة من المصدر. قد تشترك مسودتان في نص واحد. الصور غير المعينة تظل للمراجعة. يتطلب كل بند موافقة المشغّل لفتح مسودته. تعليمات التصميم للعرض والمراجعة ولا تعني تنفيذ كل التأثيرات.
 
 اختبارات إضافية محلية من tools/trend-print عبر node tests/ai.cjs وnode tests/device.cjs مع محاكاة Windows. الاختبارات المنتهية بـ live.cjs لا تعمل دون الخيار الصريح --live. تم التحقق من اتصال API باستخدام بيانات اصطناعية فقط. راجع TP-16 للقيود والتسليم.
+
+### 14.8 إصلاح إعداد Windows • TP-17
+
+أبلغ المالك عن فشل Setup في 0.4.0. صححت 0.4.1 معالجة ناتج PowerShell وقراءة ملف المحاولة السابقة دون استبداله. نجحت المحاكاة، ويبقى التحقق على جهاز المالك. [رموز التشخيص وخطوة الاستكمال](tools/trend-print/JOURNAL.md). لا تحذف بيانات الاقتران ولا ترسل ملفات AppData.
 
 ### مسار الكود والبيانات
 
