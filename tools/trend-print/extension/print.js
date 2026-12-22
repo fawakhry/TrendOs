@@ -22,7 +22,9 @@ if(s.length===1){$('size').value=s[0];$('info').textContent='راجع المقا
 }
 $('render').onclick=async()=>{
 clear();const run=seq,f=[...$('pics').files],n=f.length
-if(!/^\d{1,12}(-\d+)?(-P\d+)?$/.test($('job').value)||!n||n>9)return alert('راجع رقم الأوردر وعدد الصور')
+if(!/^\d{1,12}(-\d+)?(-P\d+)?$/.test($('job').value))return alert('راجع رقم الأوردر والبند.')
+if(!n)return alert('البند بدون صورة. اختر صورة للطباعة من القائمة واضغط ضم الصور المحددة فوق البند، أو اختر ملفًا من جهازك.')
+if(n>9)return alert('الحد الأقصى ٩ صور لكل بند.')
 if(!$('size').value)return alert('اختر مقاس البند أولاً')
 const entered=$('caption').value.trim(),parsed=parseCaption(entered)
 if(parsed.strip){

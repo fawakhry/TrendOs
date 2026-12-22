@@ -153,6 +153,37 @@ $('read').onclick=async()=>{
  }catch{resetBatch();say('WA7 — تعذر تنفيذ القراءة. راجع الصلاحية أو استخدم الاختيار اليدوي.')}
  finally{busy=false}
 }
+function markLinked(key,boxes,chosen){
+ chosen.forEach(r=>{r.used=true;if(r.mark){r.mark.disabled=true;r.mark.textContent='تم الربط'}})
+ boxes.forEach(box=>{box.checked=false;box.disabled=true;const role=box.parentElement.querySelector('select');if(role)role.disabled=true;box.parentElement.append(document.createTextNode(' ← '+key))})
+}
+function transferPhotos(input,imgs,append){
+ const dt=new DataTransfer()
+ if(append)for(const file of input.files)dt.items.add(file)
+ imgs.forEach(({src},i)=>{
+  const bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0))
+  dt.items.add(new File([bytes],'photo-'+(dt.files.length+1)+'.png',{type:'image/png'}))
+ })
+ input.files=dt.files
+ if(input.files.length!==dt.files.length)throw Error('files')
+}
+function attachSelected(doc,key,refresh){
+ if(!batch||linked!==$('job').value||doc.getElementById('job').value!==key)return say('راجع رقم الطلب قبل الربط.')
+ const boxes=Array.from($('list').querySelectorAll('input:checked'))
+ const parts=boxes.map(b=>batch.rows[Number(b.value)])
+ if(!parts.length||parts.some(r=>!r||r.used||!r.images.length||(r.review&&!r.confirmed)))return say('حدد الصور المطلوبة فقط وراجع المرسل أولًا.')
+ if(boxes.some(box=>box.parentElement.querySelector('select')?.value!=='print'))return say('اختر «صورة للطباعة» لكل صورة تنفيذ. المراجع لا تدخل الطباعة.')
+ const input=doc.getElementById('pics'),imgs=parts.flatMap(r=>r.images)
+ if(input.files.length+imgs.length>9)return say('الحد ٩ صور لكل بند مع الصور الموجودة.')
+ if(!confirm('ضم '+imgs.length+' صورة إلى '+key+'؟ سيُلغى اعتماد البروفة السابقة لهذا البند.'))return
+ try{
+  transferPhotos(input,imgs,true)
+  input.dispatchEvent(new Event('input',{bubbles:true}))
+  markLinked(key,boxes,parts)
+  refresh()
+  say('تم ضم الصور إلى '+key+' • راجع الصور وأعد إنشاء البروفة.')
+ }catch{say('تعذر ضم الصور. راجع الملفات داخل البند واستخدم اختيار الملفات اليدوي.')}
+}
 $('use').onclick=()=>{
  if(!batch||linked!==$('job').value){resetBatch();return say('أعد ربط الطلب بالشات')}
  const boxes=Array.from($('list').querySelectorAll('input:checked'))
@@ -170,6 +201,9 @@ $('use').onclick=()=>{
  }
  if(imgs.length>9)return say('الحد ٩ صور للطباعة في البند الواحد')
  const notes=chosen.map(r=>r.text).filter(Boolean).join('\n')
+ if(!imgs.length&&batch.rows.some(r=>!r.used&&r.images.length&&!chosen.includes(r)&&chosen.some(c=>c.index===r.index))){
+  if(!confirm('فيه صورة في نفس الرسالة لم تحددها. إنشاء بند بدون صور طباعة؟ اضغط إلغاء لتحديد الصورة أولًا.'))return
+ }
  const kind=prompt('راجع أنه بند طباعة واحد للطلب '+linked+' من شات «'+batch.title+'». اكتب اسم البند أو ألغِ للمراجعة.',classify(notes).split(' • ')[0])
  if(!kind?.trim()||/^(مراجعة|استفسار|راجع تقسيم)/.test(kind.trim()))return say('اكتب اسم منتج الطباعة بعد التحقق من المطلوب.')
  const key=itemKey(linked,++counter),detail=document.createElement('details'),title=document.createElement('summary')
@@ -179,20 +213,22 @@ $('use').onclick=()=>{
  const img=new Image();img.src=ref.src;img.alt='مرجع فقط';img.style='max-height:180px;max-width:95%'
  detail.append(img)
  }
+ const attach=document.createElement('button')
+ attach.type='button';attach.disabled=true;attach.textContent='ضم الصور المحددة إلى '+key
+ detail.append(attach)
  const frame=document.createElement('iframe')
  frame.title=key
  frame.onload=()=>{
  const doc=frame.contentDocument
  if(!doc||!doc.getElementById('job'))return
- const dt=new DataTransfer()
- imgs.forEach(({src},i)=>{
- const bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0))
- dt.items.add(new File([bytes],'photo-'+i+'.png',{type:'image/png'}))
- })
- doc.getElementById('pics').files=dt.files
+ const input=doc.getElementById('pics')
+ try{transferPhotos(input,imgs,false)}catch{say('تعذر تحميل صور البند. اختر الأصل من داخل البند.')}
  doc.getElementById('notes').value=notes
  doc.getElementById('guess').click()
- const state=()=>{title.textContent=key+' • '+kind.trim()+' • '+(doc.getElementById('ok').checked?'اعتماد يدوي':doc.querySelector('canvas').hidden?'مسودة':'بروفة للمراجعة')}
+ const state=()=>{title.textContent=key+' • '+kind.trim()+' • '+(input.files.length?input.files.length+' صور طباعة':'⚠ بدون صور طباعة')+' • '+(doc.getElementById('ok').checked?'اعتماد يدوي':doc.querySelector('canvas').hidden?'مسودة':'بروفة للمراجعة')}
+ state()
+ attach.disabled=false
+ attach.onclick=()=>attachSelected(doc,key,state)
  doc.addEventListener('input',state)
  new MutationObserver(state).observe(doc.querySelector('canvas'),{attributes:true,attributeFilter:['hidden']})
  }
@@ -201,8 +237,7 @@ $('use').onclick=()=>{
  $('items').append(detail)
  $('job').readOnly=true
  $('single').hidden=true;$('read').disabled=true;$('manual').disabled=true;$('cancel').hidden=true
- chosen.forEach(r=>{r.used=true;if(r.mark){r.mark.disabled=true;r.mark.textContent='تم الربط'}})
- boxes.forEach(box=>{box.checked=false;box.disabled=true;box.parentElement.append(document.createTextNode(' ← '+key))})
+ markLinked(key,boxes,chosen)
  say('تم إنشاء '+key+' • حدد رسائل البند التالي. المرجع لا يدخل الطباعة. راجع أي تعليمات ناقصة.')
 }
 if(window!==window.top){
