@@ -103,6 +103,7 @@ function displayBatch(data,id){
  role.add(new Option('اختار دور الصورة',''))
  role.add(new Option('صورة للطباعة','print'))
  role.add(new Option('مرجع للتصميم فقط','ref'))
+ role.add(new Option('رسم الحروف للبصمة','asset'))
  line.append(role)
  }
  line.append(box,document.createTextNode((r.stamp||'')+' '+r.text+(r.missing?' [صورة لم تُنقل، اختر الأصل يدويًا]':'')))
@@ -204,13 +205,13 @@ $('use').onclick=()=>{
  const chosen=boxes.map(b=>batch.rows[Number(b.value)])
  if(chosen.some(r=>r.used||(r.review&&!r.confirmed)))return say('راجع المرسل واختر أجزاء غير مستخدمة.')
  if(!boxes.length)return say('حدد تعليمات وصور بند واحد من الشات.')
- const imgs=[],refs=[]
+ const imgs=[],refs=[],assets=[]
  for(const box of boxes){
  const part=batch.rows[Number(box.value)]
  if(part.images.length){
  const role=box.parentElement.querySelector('select').value
  if(!role)return say('حدد لكل صورة هل هي للطباعة أم مرجع فقط.')
- ;(role==='print'?imgs:refs).push(part.images[0])
+ ;(role==='asset'?assets:role==='print'?imgs:refs).push(part.images[0])
  }
  }
  if(imgs.length>9)return say('الحد ٩ صور للطباعة في البند الواحد')
@@ -220,7 +221,8 @@ $('use').onclick=()=>{
  }
  const kind=prompt('راجع أنه بند طباعة واحد للطلب '+linked+' من شات «'+batch.title+'». اكتب اسم البند أو ألغِ للمراجعة.',classify(notes).split(' • ')[0])
  if(!kind?.trim()||/^(مراجعة|استفسار|راجع تقسيم)/.test(kind.trim()))return say('اكتب اسم منتج الطباعة بعد التحقق من المطلوب.')
- createItem(kind,notes,imgs,refs,boxes,chosen)
+ if(assets.length&&(!/بصم[هة]/.test(kind)||assets.length>1))return say('حدد رسم حروف واحدًا فقط لبند البصمة.')
+ createItem(kind,notes,imgs,refs,boxes,chosen,undefined,assets)
 }
 function createItem(kind,notes,imgs,refs,boxes,chosen,ai,assets=[]){
  const key=itemKey(linked,++counter),detail=document.createElement('details'),title=document.createElement('summary')
@@ -290,6 +292,7 @@ if(window!==window.top){
  $('size').value=''
 }
 $('job').addEventListener('input',()=>{
+ if(typeof prepareMark==='function'){const m=$('mark');m.token=(m.token||0)+1;m.cut=null;m.removeAttribute('src');$('cutPreview').removeAttribute('src');$('art').hidden=true;$('useMark').checked=$('plainMark').checked=false;for(const id of ['upper','lower','initials','dedication','dateA','dateB','localMark'])$(id).value=''}
  resetBatch();$('layout').value='grid';if(typeof showLayout==='function')showLayout();$('pics').value='';$('notes').value='';$('caption').value='';say('تم تفريغ بيانات الطلب السابق')
 })
 $('copy').onclick=async()=>{

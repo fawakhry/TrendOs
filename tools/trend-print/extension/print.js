@@ -78,3 +78,13 @@ try{await chrome.downloads.download({url,filename:name})}catch{alert('تعذر �
 function preview(){let p=document.createElement('canvas'),k=Math.min(1,1200/Math.max(c.width,c.height));p.width=c.width*k;p.height=c.height*k;p.getContext('2d').drawImage(c,0,0,p.width,p.height);return p}
 $('proof').onclick=()=>download(preview(),'Proofs')
 $('save').onclick=()=>{if($('ok').checked){download(c,'Ready/'+$('size').value);$('save').disabled=true}}
+
+$('plainMark').onchange=()=>{if($('plainMark').checked)$('useMark').checked=false;clear()}
+$('useMark').onchange=()=>{if($('useMark').checked)$('plainMark').checked=false;clear()}
+$('localMark').onchange=async()=>{
+ const file=$('localMark').files[0]
+ if(!file)return
+ clear()
+ const src=URL.createObjectURL(file)
+ try{await prepareMark({src})}finally{URL.revokeObjectURL(src)}
+}
