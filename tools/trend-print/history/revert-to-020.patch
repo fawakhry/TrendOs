@@ -1,0 +1,42 @@
+diff -ruN TrendPrint_021/README.txt TrendPrint_02/README.txt
+--- TrendPrint_021/README.txt	2026-12-22 02:00:41.412757923 +0000
++++ TrendPrint_02/README.txt	2026-12-22 01:55:38.784977289 +0000
+@@ -1,5 +1,4 @@
+-Trend Print 0.2.1
+-زر تجهيز التصميم يفتح المصمم فقط. اختر شات العميل بنفسك في تبويب واتساب الموجود وتأكد من الرقم قبل الاستيراد.
++Trend Print 0.2
+ فك الضغط. لاستبدال النسخة القديمة انسخ كل محتويات مجلد TrendPrint_02 داخل مجلد Trend المثبت مع استبدال الملفات. افتح chrome://extensions واضغط إعادة تحميل الإضافة ثم حدث صفحة المنصة وأغلق أي مصمم قديم بعد حفظ العمل. للتثبيت الجديد اختر Developer mode ثم Load unpacked وحدد المجلد الذي به manifest.json. لا تشغل نسختين معًا.
+ ١. اختر تجهيز التصميم من صف الأوردر وراجع رقم البند أو افتح المصمم من أيقونة الإضافة وأدخل الرقم.
+ ٢. افتح محادثة العميل في تاب واحدة على web.whatsapp.com في نفس النافذة وحمّل الصور المطلوبة. اضغط عرض رسائل الشات المفتوح في المصمم وامنح إذن واتساب عند طلبه.
+diff -ruN TrendPrint_021/manifest.json TrendPrint_02/manifest.json
+--- TrendPrint_021/manifest.json	2026-12-22 02:00:41.411461321 +0000
++++ TrendPrint_02/manifest.json	2026-12-22 01:55:07.036573674 +0000
+@@ -1,7 +1,7 @@
+ {
+   "manifest_version": 3,
+   "name": "Trend Print • مطبعجي",
+-  "version": "0.2.1",
++  "version": "0.2.0",
+   "permissions": [
+     "downloads",
+     "scripting"
+diff -ruN TrendPrint_021/orders.js TrendPrint_02/orders.js
+--- TrendPrint_021/orders.js	2026-12-22 02:00:41.409599765 +0000
++++ TrendPrint_02/orders.js	2026-12-22 01:55:06.937863550 +0000
+@@ -3,14 +3,13 @@
+  b.dataset.trend='1'
+  const a=document.createElement('button')
+  a.type='button';a.textContent='تجهيز التصميم';a.style='background:#006b62;color:white;padding:8px;border-radius:10px'
+- a.onclick=event=>{
+- event.preventDefault()
+- event.stopPropagation()
++ a.onclick=()=>{
+  const row=b.closest('tr')
+  const id=prompt('راجع رقم الأوردر والبند قبل المتابعة',row?.cells[0]?.innerText.match(/\d+-\d+|\d+/)?.[0]||'')
+  if(!id)return
+  if(!/^\d{1,12}(-\d+)?$/.test(id))return alert('استخدم أرقام إنجليزية وشرطة فقط')
+  chrome.runtime.sendMessage(id)
++ if(!b.disabled)b.click()
+  }
+  b.after(a)
+  }}
