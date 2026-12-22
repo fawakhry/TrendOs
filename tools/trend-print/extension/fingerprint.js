@@ -15,8 +15,7 @@ function initFingerprint(kind,notes,assets=[]){
  showLayout()
  for(const [id,value] of Object.entries(boardData(notes)))$(id).value=value
  if(assets.length){
-  $('mark').src=assets[0].src
-  $('art').hidden=false
+  return prepareMark(assets[0])
  }
 }
 function paintBoard(){
@@ -61,10 +60,17 @@ function paintBoard(){
   g.fillText(value,x,y*H)
  }
  if(!$('art').hidden&&$('useMark').checked){
-  const m=$('mark'),a=Number(read('cropTop'))/100,b=Number(read('cropBottom'))/100
-  if(!m.naturalWidth||a<0||b<0||a+b>=.98)throw Error('راجع تحميل الحروف وحدود القص.')
-  const sh=m.naturalHeight*(1-a-b),k=Math.min(245/m.naturalWidth,H*.19/sh)
-  g.drawImage(m,0,m.naturalHeight*a,m.naturalWidth,sh,500-k*m.naturalWidth/2,.21*H-k*sh/2,k*m.naturalWidth,k*sh)
+  const auto=read('cropMode')==='auto'
+  const m=auto?$('mark').cut:$('mark')
+  if(!m)throw Error('راجع صورة الحروف واختر القص اليدوي لو لم تظهر المعاينة.')
+  const W=auto?m.width:m.naturalWidth,Y=auto?m.height:m.naturalHeight
+  const [a,b,l,r]=['cropTop','cropBottom','cropLeft','cropRight'].map(id=>auto?0:Number(read(id))/100)
+  if(!W||[a,b,l,r].some(v=>!Number.isFinite(v)||v<0)||a+b>=.98||l+r>=.98)throw Error('راجع تحميل الحروف وحدود القص.')
+  const sw=W*(1-l-r),sh=Y*(1-a-b),k=Math.min(245/sw,H*.19/sh)
+  g.save()
+  g.globalCompositeOperation='multiply'
+  g.drawImage(m,W*l,Y*a,sw,sh,500-k*sw/2,.21*H-k*sh/2,k*sw,k*sh)
+  g.restore()
  }else words(read('initials'),500,.21,114,350,'#856635')
  words(read('upper'),500,.365,78,640)
  words(read('lower'),500,.465,118,700)
@@ -75,4 +81,62 @@ function paintBoard(){
   words(x===717?'العريس':'العروسة',x,.864,34,250)
  }
  }finally{g.restore()}
+}
+// Isolate central black artwork between horizontal gaps on a light background.
+// This is geometric cropping only, never OCR or a redraw.
+function inkBox(data,w,h){
+ if(w<60||h<90)return null
+ const rows=[],gap=Math.max(3,Math.round(h*.048))
+ for(let y=0;y<h;y++){
+  let left=w,right=-1,count=0,color=0
+  for(let x=0;x<w;x++){
+   const i=(y*w+x)*4,r=data[i],g=data[i+1],b=data[i+2]
+   if(data[i+3]<128||r+g+b>480)continue
+   left=Math.min(left,x);right=x;count++
+   if(Math.max(r,g,b)-Math.min(r,g,b)>50)color++
+  }
+  if(count>=Math.max(1,w*.002))rows.push({y,left,right,count,color})
+ }
+ const bands=[]
+ for(const row of rows){
+  let band=bands.at(-1)
+  if(!band||row.y-band.bottom>gap){
+   band={top:row.y,left:w,right:0,count:0,color:0};bands.push(band)
+  }
+  band.bottom=row.y;band.left=Math.min(band.left,row.left);band.right=Math.max(band.right,row.right)
+  band.count+=row.count;band.color+=row.color
+ }
+ const choices=bands.filter(b=>b.top<h*.55&&b.bottom>h*.45&&b.bottom-b.top>h*.22)
+ if(choices.length!==1)return null
+ const b=choices[0],width=b.right-b.left+1,height=b.bottom-b.top+1
+ if(b.left<w*.035||b.right>w*.965||b.top<h*.035||b.bottom>h*.965||
+    Math.abs((b.left+b.right)/2-w/2)>w*.17||width<w*.16||b.color>b.count*.05||
+    b.count<width*height*.045||b.count>width*height*.62)return null
+ const x=Math.max(0,b.left-Math.ceil(.02*w)),y=Math.max(0,b.top-Math.ceil(.012*h))
+ return {x,y,width:Math.min(w,b.right+1+Math.ceil(.02*w))-x,height:Math.min(h,b.bottom+1+Math.ceil(.012*h))-y}
+}
+async function prepareMark(asset){
+ const m=$('mark'),message=$('cropStatus')
+ $('art').hidden=false;$('useMark').checked=true
+ $('cropMode').value='auto'
+ m.src=asset.src
+ message.textContent='جاري فصل رسم الحروف…'
+ try{
+  await m.decode()
+  const cv=document.createElement('canvas'),k=Math.min(1,1800/Math.max(m.naturalWidth,m.naturalHeight))
+  cv.width=Math.round(m.naturalWidth*k);cv.height=Math.round(m.naturalHeight*k)
+  const ctx=cv.getContext('2d')
+  ctx.drawImage(m,0,0,cv.width,cv.height)
+  const box=inkBox(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height)
+  if(!box)throw Error()
+  const cut=document.createElement('canvas')
+  cut.width=Math.round(box.width/k);cut.height=Math.round(box.height/k)
+  cut.getContext('2d').drawImage(m,box.x/k,box.y/k,cut.width,cut.height,0,0,cut.width,cut.height)
+  m.cut=cut
+  $('cutPreview').src=cut.toDataURL('image/png')
+  $('cutPreview').hidden=false
+  message.textContent='تم اقتراح قص الحروف. تأكد أن كل النقط والهمزات ظاهرة من غير واجهة الموبايل. راجع دقة الأصل قبل الطباعة.'
+ }catch{
+  message.textContent='تعذر فصل الحروف بثقة. اختر القص اليدوي واضبط النسب من الصورة الأصلية.'
+ }
 }

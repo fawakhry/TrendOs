@@ -98,9 +98,12 @@ function reviewExtras(out,items,current,scope,assigned,redraw){
    }else option(i+':note',name+'تعليمات إضافية')
   })
   option('skip','خارج الطلب أو للمتابعة فقط')
-  choice.value=suggestion?items.indexOf(suggestion.item)+(image?':asset':':note'):''
+  const isBoard=suggestion&&/بصم[هة]/.test(suggestion.item.product)
+  const sameMessage=suggestion&&suggestion.item.textIds.some(n=>current.rows[n-1].index===r.index)
+  choice.value=isBoard&&!sameMessage?items.indexOf(suggestion.item)+':asset':''
   row.append(choice)
-  const apply=line(row,'button','تأكيد الاختيار')
+  const apply=line(row,'button',choice.value.endsWith(':asset')?'تأكيد ربط الحروف بالبصمة':'تأكيد الاختيار')
+  choice.onchange=()=>{apply.textContent='تأكيد الاختيار'}
   apply.onclick=()=>{
    if(batch!==current||r.used||linked!==$('job').value)return say('راجع الطلب الحالي.')
    if(!choice.value)return say('اختر البند ودور المرفق.')

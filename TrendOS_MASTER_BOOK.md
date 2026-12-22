@@ -6762,7 +6762,7 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 <a id="trend-print"></a>
 ## 14. Trend Print — تجهيز بروفة من صف أوردر الطباعة ومحادثة واتساب ويب
 
-**22 ديسمبر 2026، القاهرة • TP-24 • تحديث 0.4.6 فوق مضيف 0.4.2 • مراجعة الربط وفرز محلي.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
+**22 ديسمبر 2026، القاهرة • TP-25 • تحديث 0.4.7 • تركيب رسم الحروف بعد تأكيد الربط.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
 
 ### ما طلبه المالك وما وصل إليه التنفيذ
 
@@ -6837,6 +6837,10 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 ### 14.15 استعادة الربط • TP-24
 
 تبقى الروابط السليمة ويعود المشكوك فيه للمراجعة. لا إعادة مدفوعة تلقائية. أضيف فرز محلي مجاني للمقاسات والمنتجات المدعومة. التحديث يتطلب أيضًا استبدال bridge/analyze.cjs. [سجل الاختبار](tools/trend-print/JOURNAL.md).
+
+### 14.16 رسم الحروف • TP-25
+
+عند اختيار عنصر تصميم للبصمة تُستخدم صورة الحروف بعد اقتراح قص محلي. قارن القص بالأصل وراجع الحروف كاملة قبل الإرسال. مرجع الشكل يبقى منفصلًا. [سجل الاختبار](tools/trend-print/JOURNAL.md).
 
 ### مسار الكود والبيانات
 

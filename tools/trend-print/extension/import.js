@@ -228,7 +228,7 @@ function createItem(kind,notes,imgs,refs,boxes,chosen,ai,assets=[]){
  detail.append(title)
  for(const [index,asset] of assets.entries()){
   const panel=document.createElement('div')
-  panel.textContent='عنصر للتصميم • أضفه أثناء التصميم قبل اعتماد النسخة النهائية. لا يطبع تلقائيًا.'
+  panel.textContent='عنصر تصميم • قالب البصمة يستخدم أول عنصر بعد مراجعة القص. راجع البروفة قبل الإرسال.'
   const img=new Image();img.src=asset.src;img.style='max-height:170px;display:block'
   const link=document.createElement('a');link.href=asset.src;link.download=key+'-asset-'+(index+1)+'.png'
   link.textContent='تنزيل عنصر التصميم '+(index+1)
@@ -248,7 +248,7 @@ function createItem(kind,notes,imgs,refs,boxes,chosen,ai,assets=[]){
  detail.append(attach)
  const frame=document.createElement('iframe')
  frame.title=key
- frame.onload=()=>{
+ frame.onload=async()=>{
  const doc=frame.contentDocument
  if(!doc||!doc.getElementById('job'))return
  const input=doc.getElementById('pics')
@@ -262,7 +262,8 @@ function createItem(kind,notes,imgs,refs,boxes,chosen,ai,assets=[]){
   doc.getElementById('parsed').textContent='مسودة للمراجعة • '+ai.instructions+' '+ai.missing+(field.value?'':' • اختر المقاس قبل التنفيذ')
  }
  const win=doc.defaultView
- win?.initFingerprint?.(kind,notes,assets)
+ const ready=win?.initFingerprint?.(kind,notes,assets)
+ if(ready)await ready
  if(batch?.target&&win?.setDestination)win.setDestination(batch.target)
  else if(win)doc.getElementById('sent').textContent='لم نتأكد من هوية الشات تلقائيًا. استخدم نسخ البروفة بعد مراجعة المستلم.'
  const state=()=>{attach.hidden=doc.getElementById('layout')?.value==='board';title.textContent=key+' • '+kind.trim()+' • '+(doc.getElementById('layout')?.value==='board'?'قالب بصمة':input.files.length?input.files.length+' صور طباعة':'⚠ بدون صور طباعة')+' • '+(doc.getElementById('ok').checked?'اعتماد يدوي':doc.querySelector('canvas').hidden?'مسودة':'بروفة للمراجعة')}

@@ -1,6 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>Trend Print</title>
 <style>body{background:#edf4f2;color:#143b37;font:17px/1.7 Arial;margin:4% auto;width:min(92%,850px)}main{background:white;border-radius:20px;padding:25px}input,select,button,textarea{padding:10px;margin:6px;border:1px solid #b9d6d3;border-radius:9px;font:inherit;max-width:90%}button{background:#00675c;color:white;cursor:pointer}canvas{width:100%;max-height:410px;object-fit:contain;background:#dee7e6}button:disabled{opacity:.4}textarea{width:90%}iframe{width:100%;height:780px;border:none}summary{cursor:pointer;font-weight:bold;color:#07584d;padding:12px}details{border:1px solid #b4cec6;border-radius:12px;margin:10px 0}button[disabled]{cursor:default} article,#analysis{margin:12px 0;padding:14px;border:1px solid #bed9d1;border-radius:12px}article{background:#fff;overflow-wrap:anywhere}article div{white-space:pre-wrap;background:#f3f8f7;margin:6px;padding:7px}#analysis{background:#eaf6f2}input[type=number]{width:70px}</style>
-<h2>Trend Print 0.4.6　 /　 تجهيز بروفة محلية</h2><main>
+<h2>Trend Print 0.4.7　 /　 تجهيز بروفة محلية</h2><main>
 رقم الأوردر والبند <input id="job" placeholder="900001-01" dir="ltr"><br>
 <section id="source"><button id="read">عرض رسائل الشات المفتوح</button><small> افتح شات العميل في تاب واتساب ويب واحدة. القراءة محلية. التحليل الاختياري يرسل النطاق المحدد إلى OpenAI.</small><button id="manual">تقسيم النص الملصوق</button><small>الصق الرسائل في خانة الطلب تحت، كل رسالة في سطر. أضف الصور داخل كل بند.</small><div id="status" role="status"></div><div id="list" style="max-height:330px;overflow:auto"></div><button id="use" hidden>إنشاء بند طباعة من المحدد</button><button id="cancel" hidden>إلغاء</button><div hidden id="analysis">
 <h3>تحليل الأوردر</h3>
@@ -15,8 +15,9 @@
 <section id="board" hidden><p>راجع الأسماء والتواريخ والحروف. القالب مستقل عن صورة المرجع.</p>
 <input id="upper" placeholder="الاسم العلوي"><input id="lower" placeholder="الاسم الكبير"><input id="initials" placeholder="الحروف">
 <input id="dateA" placeholder="التاريخ الأول"><input id="dateB" placeholder="التاريخ الثاني">
-<div id="art" hidden><img id="mark" style="max-height:130px"><label><input type="checkbox" id="useMark">استخدم أول عنصر تصميم بدل الحروف المكتوبة</label><br>
-قص من أعلى % <input type="number" min="0" max="95" id="cropTop" value="0"> ومن أسفل % <input type="number" min="0" max="95" id="cropBottom" value="0"> راجع إزالة واجهة الموبايل بالكامل.</div></section>
+<div id="art" hidden><img id="mark" style="max-height:130px"> ← <img id="cutPreview" hidden style="max-height:140px;max-width:150px" alt="القص المقترح"><p id="cropStatus" role="status"></p><label><input type="checkbox" id="useMark">استخدم أول عنصر تصميم بدل الحروف المكتوبة</label><br>
+<select id="cropMode"><option value="auto">قص الحروف تلقائيًا</option><option value="manual">قص يدوي من الأصل</option></select><br>
+القص اليدوي من اليمين % <input type="number" min="0" max="95" id="cropRight" value="0"> ومن اليسار % <input type="number" min="0" max="95" id="cropLeft" value="0"><br>من أعلى % <input type="number" min="0" max="95" id="cropTop" value="0"> ومن أسفل % <input type="number" min="0" max="95" id="cropBottom" value="0"> راجع إزالة واجهة الموبايل بالكامل.</div></section>
 <div id="photos"><p>اختر من صورة إلى ٩ صور بالترتيب. الصور كاملة على خلفية بيضاء، من اليمين لليسار.</p>
 <input type="file" multiple id="pics" accept="image/png,image/jpeg,image/webp"><br>
 <div id="parsed" role="status" style="color:#07584d"></div><strong>العبارة على الشريط الأبيض</strong><br><input id="caption" placeholder="العبارة المطبوعة فقط، اختياري" size="42">
