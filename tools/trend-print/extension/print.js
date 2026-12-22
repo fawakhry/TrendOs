@@ -2,10 +2,20 @@ const $=id=>document.getElementById(id),c=document.querySelector('canvas'),g=c.g
 const sizes=['21x9','20x9','4x6','7x10','10x15','15x21','20x30','30x40','40x50','50x60','50x70','60x90']
 sizes.forEach(s=>$('size').add(new Option(s,s)))
 $('job').value=location.hash.slice(1)
-let ver,seq=0
+let ver,seq=0,autoText=''
 function clear(){seq++;c.hidden=true;$('info').textContent='';$('ok').checked=false;for(let k of ['copy','proof','reply','ok','save'])$(k).disabled=true}
 document.querySelectorAll('input:not(#ok),select,textarea').forEach(a=>a.oninput=clear)
+function suggest(){
+ const parsed=parseCaption($('notes').value)
+ const field=$('caption')
+ if(!field.value||field.value===autoText){
+  field.value=autoText=parsed.text
+  $('parsed').textContent=(parsed.text?'اقتراح من الرسالة، راجعه قبل إنشاء البروفة. ':'لم تتحدد عبارة واحدة. راجع النص قبل الطباعة. ')+(parsed.strip?'الشريط الأبيض تحت الصورة تعليمات تنسيق.':'')
+ }else $('parsed').textContent='احتفظنا بعبارتك اليدوية. امسحها وأعد الاستخراج لاستبدالها.'
+}
+$('notes').addEventListener('input',suggest)
 $('guess').onclick=()=>{
+suggest()
 clear();if(window!==window.top)$('size').value='';let t=$('notes').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,'')
 t=t.replace(/في/g,'×');let s=sizes.filter(x=>new RegExp('(^|\\D)'+x.replace('x','[xX×*ف]')+'(?!\\d)').test(t))
 if(s.length===1){$('size').value=s[0];$('info').textContent='راجع المقاس المقترح قبل إنشاء البروفة'}else $('info').textContent='حدد المقاس يدويًا'
@@ -14,9 +24,17 @@ $('render').onclick=async()=>{
 clear();const run=seq,f=[...$('pics').files],n=f.length
 if(!/^\d{1,12}(-\d+)?(-P\d+)?$/.test($('job').value)||!n||n>9)return alert('راجع رقم الأوردر وعدد الصور')
 if(!$('size').value)return alert('اختر مقاس البند أولاً')
+const entered=$('caption').value.trim(),parsed=parseCaption(entered)
+if(parsed.strip){
+ if(!parsed.text)return alert('افصل تعليمات الشريط عن العبارة المطبوعة أولًا.')
+ $('caption').value=parsed.text
+ $('parsed').textContent='فصلنا تعليمات الشريط. راجع العبارة ثم اضغط إنشاء البروفة مرة أخرى.'
+ return
+}
+if(entered.length>350)return alert('العبارة طويلة جدًا للشريط. اختصر النص قبل الطباعة.')
 let [w,h]=$('size').value.split('x').map(x=>Math.round(x*300/2.54))
 c.width=w;c.height=h;g.fillStyle='white';g.fillRect(0,0,w,h)
-let label=$('caption').value.trim(),area=label?h*.84:h,cols=Math.min(n,Math.ceil(Math.sqrt(n*w/area))),rows=Math.ceil(n/cols),low=false
+let label=$('caption').value.trim(),area=label?h*.88:h,cols=Math.min(n,Math.ceil(Math.sqrt(n*w/area))),rows=Math.ceil(n/cols),low=false
 try{
 for(let i=0;i<n;i++){
 let b=await createImageBitmap(f[i]);if(run!==seq){b.close();return}
@@ -24,7 +42,7 @@ let row=Math.floor(i/cols),cw=w/Math.min(cols,n-row*cols),ch=area/rows,k=Math.mi
 low ||= k>1.5
 g.drawImage(b,w-(i%cols+.5)*cw-bw/2,(row+.5)*ch-bh/2,bw,bh);b.close()
 }
-if(label){g.fillStyle='#131313';g.textAlign='center';g.textBaseline='middle';g.font='bold '+Math.floor(Math.min(h*.08,w*.08))+'px Arial';g.fillText(label,w/2,h*.92,w*.92)}
+if(label&&!paintCaption(g,label,w,h,area))return alert('تعذر تنسيق العبارة. اختصر النص.')
 ver=$('job').value+'_'+$('size').value+'_'+Date.now()
 $('info').textContent=ver+' • '+w+' × '+h+(low?' • تنبيه، دقة صورة أو أكثر أقل من 200 نقطة بالبوصة':'')
 c.hidden=false;for(let k of ['copy','proof','reply','ok'])$(k).disabled=false

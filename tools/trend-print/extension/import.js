@@ -21,13 +21,24 @@ function snapshot(){
  if(!unique.size)return empty(out?'WA4':'WA2')
  const sel='.selectable-text,[data-testid="msg-text"],[data-testid="selectable-text"],[data-pre-plain-text] [dir="auto"]'
  let total=0
+ function readText(t){
+  if(!t.cloneNode||!t.querySelector('img[alt]'))return (t.innerText||t.textContent||'').trim()
+  const copy=t.cloneNode(true)
+  for(const img of copy.querySelectorAll('img[alt]')){
+   const alt=img.getAttribute('alt')||''
+   img.replaceWith(alt.length<32&&/\p{Extended_Pictographic}/u.test(alt)?alt:'')
+  }
+  for(const br of copy.querySelectorAll('br'))br.replaceWith('\n')
+  for(const line of copy.querySelectorAll('div,p'))line.append('\n')
+  return copy.textContent.trim()
+ }
  const rows=[...unique].slice(-35).map(([el,review])=>{
   const candidates=Array.from(el.querySelectorAll(sel)).filter(t=>!t.closest('header,footer,[data-testid="quoted-message"],[data-testid="msg-meta"]'))
-  let text=candidates.filter(t=>!candidates.some(other=>other!==t&&other.contains(t))).map(t=>(t.innerText||t.textContent||'').trim()).filter(Boolean).join('\n').slice(0,2500)
+  let text=candidates.filter(t=>!candidates.some(other=>other!==t&&other.contains(t))).map(readText).filter(Boolean).join('\n').slice(0,2500)
   if(!text){
    const body=el.matches?.('[data-pre-plain-text]')?el:el.querySelector('[data-pre-plain-text]')||(el.matches?.('[data-testid="msg-container"]')?el:null)
    if(body&&!body.querySelector('[data-testid="quoted-message"]')){
-    text=(body.innerText||body.textContent||'').trim().slice(0,2500)
+    text=readText(body).slice(0,2500)
     if(text)review=true
    }
   }
