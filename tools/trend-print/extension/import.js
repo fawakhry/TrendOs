@@ -71,7 +71,7 @@ function displayBatch(data,id){
  if(r.index===undefined)return
  const line=document.createElement('div'),box=document.createElement('input')
  line.style='display:block;border-bottom:1px solid #ccd;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere'
- box.type='checkbox';box.value=i
+ box.type='checkbox';box.value=i;r.box=box
  box.setAttribute('aria-label','تحديد جزء من الرسالة '+(r.index+1))
  line.append(document.createTextNode('رسالة '+(r.index+1)+' | '+r.hint+' '))
  if(r.review){
@@ -105,11 +105,13 @@ function displayBatch(data,id){
  $('list').append(line)
  })
  $('use').hidden=$('cancel').hidden=false
+ if(typeof analysisReady==='function')analysisReady()
  $('list').scrollTop=$('list').scrollHeight
 }
 let counter=0
 let batch,linked='',busy=false
 function resetBatch(){
+ if(typeof analysisReset==='function')analysisReset()
  batch=null;linked='';$('list').replaceChildren();$('use').hidden=$('cancel').hidden=true
 }
 function say(s){$('status').textContent=s}
@@ -206,12 +208,20 @@ $('use').onclick=()=>{
  }
  const kind=prompt('راجع أنه بند طباعة واحد للطلب '+linked+' من شات «'+batch.title+'». اكتب اسم البند أو ألغِ للمراجعة.',classify(notes).split(' • ')[0])
  if(!kind?.trim()||/^(مراجعة|استفسار|راجع تقسيم)/.test(kind.trim()))return say('اكتب اسم منتج الطباعة بعد التحقق من المطلوب.')
+ createItem(kind,notes,imgs,refs,boxes,chosen)
+}
+function createItem(kind,notes,imgs,refs,boxes,chosen,ai){
  const key=itemKey(linked,++counter),detail=document.createElement('details'),title=document.createElement('summary')
  title.textContent=key+' • '+kind.trim()+' • '+imgs.length+' صور طباعة • '+refs.length+' مراجع • مسودة'
  detail.append(title)
  for(const ref of refs){
  const img=new Image();img.src=ref.src;img.alt='مرجع فقط';img.style='max-height:180px;max-width:95%'
  detail.append(img)
+ }
+ if(ai){
+  const note=document.createElement('p')
+  note.textContent='مقاس مقترح '+(ai.size||'غير محدد')+' • '+ai.instructions+' '+ai.missing
+  detail.append(note)
  }
  const attach=document.createElement('button')
  attach.type='button';attach.disabled=true;attach.textContent='ضم الصور المحددة إلى '+key
@@ -225,6 +235,12 @@ $('use').onclick=()=>{
  try{transferPhotos(input,imgs,false)}catch{say('تعذر تحميل صور البند. اختر الأصل من داخل البند.')}
  doc.getElementById('notes').value=notes
  doc.getElementById('guess').click()
+ if(ai){
+  const field=doc.getElementById('size')
+  field.value=sizes.includes(ai.size)?ai.size:''
+  doc.getElementById('caption').value=ai.caption
+  doc.getElementById('parsed').textContent='مسودة للمراجعة • '+ai.instructions+' '+ai.missing+(field.value?'':' • اختر المقاس قبل التنفيذ')
+ }
  const state=()=>{title.textContent=key+' • '+kind.trim()+' • '+(input.files.length?input.files.length+' صور طباعة':'⚠ بدون صور طباعة')+' • '+(doc.getElementById('ok').checked?'اعتماد يدوي':doc.querySelector('canvas').hidden?'مسودة':'بروفة للمراجعة')}
  state()
  attach.disabled=false

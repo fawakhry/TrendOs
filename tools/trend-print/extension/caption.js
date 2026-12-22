@@ -46,3 +46,4 @@ function paintCaption(ctx,label,w,h,area){
  }
  return false
 }
+if(typeof module!=='undefined'&&module.exports)module.exports={parseCaption}

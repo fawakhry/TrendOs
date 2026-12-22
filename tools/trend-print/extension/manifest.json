@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Trend Print • مطبعجي",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "permissions": [
     "downloads",
-    "scripting"
+    "scripting",
+    "nativeMessaging"
   ],
   "action": {
     "default_title": "فتح المصمم"
@@ -24,5 +25,6 @@
   ],
   "optional_host_permissions": [
     "https://web.whatsapp.com/*"
-  ]
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmgrHohBqPMKyKj6gkobdjd0iWtA6+ud516lTpIuV3hD3KjVAjD2UZo8xLdq83KP9/kWNmErvRR3r97RD7Ezu34Us8j0AywG0l8//jqMaJOgtz0PJJASauWS/Y8WrL7WqDED/O4ppKAp0S6qQSQJCytR4sA8LMEH6uls7R9YQCpw/lvzRt8B1DEbZuu22iK6JmkvgxeaQJKcl1v6VDFgsEHCBH2EAHOzP4e5dyeH7l6MxdUnY1ZpFczRCe7o0gBBiQOK1AU+lcZmPKAACgo/OY4QZgaO6JyBcy1PBXcWVjIzHVe7YRlaDbAojcKG33XHhkemf2Isa8KSGRQHWdsd8/wIDAQAB"
 }
