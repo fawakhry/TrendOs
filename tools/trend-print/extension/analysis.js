@@ -130,7 +130,7 @@ function reviewExtras(out,items,current,scope,assigned,redraw){
  update();out.append(panel)
  return pending
 }
-function present(plan,current,allowed,scope=allowed){
+function present(plan,current,allowed,scope=allowed,fast=false){
  const out=$('proposals');out.replaceChildren()
  if(plan.timing)line(out,'p','الموعد المطلوب • '+plan.timing)
  if(plan.review)line(out,'p','ملاحظات للمراجعة • '+plan.review)
@@ -142,6 +142,7 @@ function present(plan,current,allowed,scope=allowed){
   cards.set(item,document.createElement('article'))
  }
  const pending=reviewExtras(out,items,current,scope,assigned,draw)
+ const designers=new Map()
  function draw(item){
   const card=cards.get(item);card.replaceChildren()
   const ids=[...item.textIds,...item.printIds,...item.referenceIds,...item.assetIds,...item.noteIds]
@@ -156,24 +157,40 @@ function present(plan,current,allowed,scope=allowed){
    previewPart(p,r)
   }
   const button=line(card,'button','إنشاء مسودة بعد المراجعة')
-  button.onclick=()=>{
+  function build(automatic=false){
    if(current!==batch||linked!==$('job').value)return say('أعد التحليل بعد تغيير الطلب')
    if(pending?.size){out.scrollIntoView?.();return say('راجع الصور غير المربوطة أولًا.')}
    const entries=ids.map(id=>current.rows[id-1])
    if(entries.some(r=>r.used&&r.images.length))return say('الصورة مرتبطة ببند بالفعل.')
-   if(!confirm('هل راجعت المرسل والطلب '+linked+' وأدوار الصور لهذا البند؟ ستُنشأ مسودة '+item.product+' فقط.'))return
+   if(!automatic&&!confirm('هل راجعت المرسل والطلب '+linked+' وأدوار الصور لهذا البند؟ ستُنشأ مسودة '+item.product+' فقط.'))return
    const picks=entries.filter(r=>!r.used)
    const photos=keys=>keys.map(id=>current.rows[id-1].images[0])
    const notes=[...item.textIds,...item.noteIds].map(id=>current.rows[id-1].text).join('\n')
    createItem(item.product,notes,photos(item.printIds),photos(item.referenceIds),picks.map(r=>r.box),picks,item,photos(item.assetIds))
    item.done=true;button.disabled=true;button.textContent='تم إنشاء المسودة'
   }
+  button.onclick=()=>build()
+  designers.set(item,()=>{if(!pending?.size&&!item.done&&item.size&&(item.printIds.length||/بصم[هة]/.test(item.product))&&
+    !ids.some(id=>current.rows[id-1].missing)&&!(/ليزر|حفر|تطريز|مكبس/.test(item.product)))build(true)})
  }
  for(const it of items){draw(it);out.append(cards.get(it))}
+ if(fast){
+  const run=()=>{for(const build of designers.values())build()}
+  if(pending?.size){
+   const go=line(out,'button','صمّم البنود بعد حسم المرفقات')
+   go.onclick=()=>{
+    if(pending.size)return say('راجع الصور غير المربوطة أولًا.')
+    run()
+    $('items').scrollIntoView?.()
+   }
+  }else run()
+ }
 }
-$('analyze').onclick=async()=>{
+$('fast').onclick=()=>runPlan(true)
+$('analyze').onclick=()=>runPlan(false)
+async function runPlan(fast){
  if(busy||!batch||linked!==$('job').value)return
- const current=batch,sendImages=$('include').checked
+ const current=batch,sendImages=fast||$('include').checked
  const feedback=$('feedback')
  try{
   let candidates=availableParts(current,Number($('first').value),Number($('last').value))
@@ -182,7 +199,7 @@ $('analyze').onclick=async()=>{
   candidates=candidates.filter(({r})=>sendImages||!r.images.length)
   if(!candidates.some(({r})=>r.text))return feedback.textContent='حدد نطاقًا يشمل تعليمات مكتوبة.'
   if(sendImages&&pics>12)throw Error('limit')
-  if(!confirm('تأكد إن النطاق يخص الطلب الحالي فقط. سيتم إرسال نصوص النطاق بما فيها الأجزاء غير مؤكدة المرسل و'+(sendImages?pics:0)+' صورة مصغرة إلى OpenAI بتكلفة من حسابك. استبعد البيانات الخاصة غير اللازمة. متابعة؟'))return
+  if(!confirm((fast?'هتتجهز مسودات البروفات تلقائيًا بدون إرسال. راجع الشات «'+current.title+'» ورقم '+linked+' قبل المتابعة. ':'')+'تأكد إن النطاق يخص الطلب الحالي فقط. سيتم إرسال نصوص النطاق بما فيها الأجزاء غير مؤكدة المرسل و'+(sendImages?pics:0)+' صورة مصغرة إلى OpenAI بتكلفة من حسابك. استبعد البيانات الخاصة غير اللازمة. متابعة؟'))return
   busy=true;$('analyze').disabled=true;$('proposals').replaceChildren()
   feedback.textContent='جارٍ التحليل…'
   const parts=[]
@@ -196,7 +213,8 @@ $('analyze').onclick=async()=>{
   const result=await chrome.runtime.sendNativeMessage('com.trendmall.print',{action:'analyze',parts}).catch(()=>{throw Error('bridge')})
   if(batch!==current)return
   if(!result?.ok)throw Error(result?.error||'bridge')
-  present(result.plan,current,new Set(parts.map(p=>p.id)),scope)
+  present(result.plan,current,new Set(parts.map(p=>p.id)),scope,fast)
+  if(fast&&counter)$('items').scrollIntoView?.()
   feedback.textContent='بنود مقترحة: '+result.plan.items.length+(sendImages?' • راجع أدوار الصور':' • تحليل نصي فقط، راجع المرفقات محليًا.')
  }catch(e){if(batch===current)feedback.textContent=reasons[e.message]||'تعذر التحليل. استخدم الفرز اليدوي.'}
  finally{busy=false;$('analyze').disabled=false}

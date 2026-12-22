@@ -3,8 +3,9 @@ const sizes=['21x9','20x9','4x6','7x10','10x15','15x21','20x30','30x40','40x50',
 sizes.forEach(s=>$('size').add(new Option(s,s)))
 $('job').value=location.hash.slice(1)
 let ver,seq=0,autoText=''
-function clear(){seq++;c.hidden=true;$('info').textContent='';$('ok').checked=false;for(let k of ['copy','proof','reply','ok','save'])$(k).disabled=true}
+function clear(){$('sendProof').disabled=true;$('sent').textContent='';seq++;c.hidden=true;$('info').textContent='';$('ok').checked=false;for(let k of ['copy','proof','reply','ok','save'])$(k).disabled=true}
 document.querySelectorAll('input:not(#ok),select,textarea').forEach(a=>a.oninput=clear)
+if(typeof showLayout==='function')$('layout').onchange=showLayout
 function suggest(){
  const parsed=parseCaption($('notes').value)
  const field=$('caption')
@@ -16,6 +17,7 @@ function suggest(){
 $('notes').addEventListener('input',suggest)
 $('guess').onclick=()=>{
 suggest()
+if(typeof initFingerprint==='function')initFingerprint('',$('notes').value)
 clear();if(window!==window.top)$('size').value='';let t=$('notes').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,'')
 t=t.replace(/في/g,'×');let s=sizes.filter(x=>new RegExp('(^|\\D)'+x.replace('x','[xX×*ف]')+'(?!\\d)').test(t))
 if(s.length===1){$('size').value=s[0];$('info').textContent='راجع المقاس المقترح قبل إنشاء البروفة'}else $('info').textContent='حدد المقاس يدويًا'
@@ -23,7 +25,11 @@ if(s.length===1){$('size').value=s[0];$('info').textContent='راجع المقا
 $('render').onclick=async()=>{
 clear();const run=seq,f=[...$('pics').files],n=f.length
 if(!/^\d{1,12}(-\d+)?(-P\d+)?$/.test($('job').value))return alert('راجع رقم الأوردر والبند.')
-if(!n)return alert('البند بدون صورة. اختر صورة للطباعة من القائمة واضغط ضم الصور المحددة فوق البند، أو اختر ملفًا من جهازك.')
+if($('layout').value==='board'){
+ try{paintBoard();finishProof(false)}catch(e){$('info').textContent=e.message}
+ return
+}
+if(!n)return $('info').textContent=('البند بدون صورة. اختر صورة للطباعة من القائمة واضغط ضم الصور المحددة فوق البند، أو اختر ملفًا من جهازك.')
 if(n>9)return alert('الحد الأقصى ٩ صور لكل بند.')
 if(!$('size').value)return alert('اختر مقاس البند أولاً')
 const entered=$('caption').value.trim(),parsed=parseCaption(entered)
@@ -45,10 +51,16 @@ low ||= k>1.5
 g.drawImage(b,w-(i%cols+.5)*cw-bw/2,(row+.5)*ch-bh/2,bw,bh);b.close()
 }
 if(label&&!paintCaption(g,label,w,h,area))return alert('تعذر تنسيق العبارة. اختصر النص.')
+finishProof(low)
+}catch{$('info').textContent='تعذر قراءة إحدى الصور، جرب JPG'}
+}
+function finishProof(low){
+const {width:w,height:h}=c
 ver=$('job').value+'_'+$('size').value+'_'+Date.now()
 $('info').textContent=ver+' • '+w+' × '+h+(low?' • تنبيه، دقة صورة أو أكثر أقل من 200 نقطة بالبوصة':'')
 c.hidden=false;for(let k of ['copy','proof','reply','ok'])$(k).disabled=false
-}catch{alert('تعذر قراءة إحدى الصور، جرب JPG')}
+$('sendProof').disabled=false
+c.scrollIntoView?.({block:'nearest'})
 }
 $('reply').onclick=()=>navigator.clipboard.writeText('دي بروفة طلبك رقم '+ver+' ❤️ راجع الصور والكتابة والمقاس ورد على البروفة دي بكلمة اعتمد أو اكتب التعديل المطلوب.')
 $('ok').onchange=()=>$('save').disabled=!$('ok').checked

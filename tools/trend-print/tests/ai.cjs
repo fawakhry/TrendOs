@@ -32,3 +32,8 @@ assert.equal(prepared[2][0],rows[1].images[0]);assert.equal(prepared[3][0],rows[
  assert.deepEqual(res,{ok:true,plan})
  console.log('PASS AI response, scope, photo roles, no key in payload, native bridge handler')
 })()
+prepared=null
+context.present(plan,context.batch,new Set([1,2,3]),new Set([1,2,3]),true)
+assert.equal(prepared[0],'تابلوه')
+assert.equal(prepared[2][0].src,rows[1].images[0].src)
+console.log('PASS automatic preparation from plan')

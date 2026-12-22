@@ -62,7 +62,8 @@ function snapshot(){
   const voice=!!el.querySelector('audio,[data-icon="audio-play"],[data-icon="ptt-play"],[data-testid="audio-play"]')
   return {text,stamp,images,missing,review,voice,fallback}
  }).filter(r=>r.text||r.images.length||r.missing||r.voice)
- return {title,rows,code:rows.length?'OK':([...unique.values()].some(Boolean)?'WA3':'WA5'),count:unique.size}
+ const anchor=Array.from(main.querySelectorAll('[data-id^="false_"]')).filter(n=>!n.closest('[data-testid="quoted-message"]')).at(-1)?.getAttribute?.('data-id')
+ return {title,anchor,rows,code:rows.length?'OK':([...unique.values()].some(Boolean)?'WA3':'WA5'),count:unique.size}
 }
 function displayBatch(data,id){
  batch={title:data.title,rows:pieces(data.rows)};linked=id
@@ -160,6 +161,9 @@ $('read').onclick=async()=>{
  }
  data.rows=data.rows.map(cleanSnapshotRow)
  displayBatch(data,id)
+ if(batch&&/^false_\d+@(?:c\.us|s\.whatsapp\.net|lid)_/.test(data.anchor)&&!data.title.includes('تسمية يدوية')){
+  batch.target={tabId:tabs[0].id,anchor:data.anchor,title:data.title,order:id}
+ }
  }catch{resetBatch();say('WA7 — تعذر تنفيذ القراءة. راجع الصلاحية أو استخدم الاختيار اليدوي.')}
  finally{busy=false}
 }
@@ -257,9 +261,14 @@ function createItem(kind,notes,imgs,refs,boxes,chosen,ai,assets=[]){
   doc.getElementById('caption').value=ai.caption
   doc.getElementById('parsed').textContent='مسودة للمراجعة • '+ai.instructions+' '+ai.missing+(field.value?'':' • اختر المقاس قبل التنفيذ')
  }
- const state=()=>{title.textContent=key+' • '+kind.trim()+' • '+(input.files.length?input.files.length+' صور طباعة':'⚠ بدون صور طباعة')+' • '+(doc.getElementById('ok').checked?'اعتماد يدوي':doc.querySelector('canvas').hidden?'مسودة':'بروفة للمراجعة')}
+ const win=doc.defaultView
+ win?.initFingerprint?.(kind,notes,assets)
+ if(batch?.target&&win?.setDestination)win.setDestination(batch.target)
+ else if(win)doc.getElementById('sent').textContent='لم نتأكد من هوية الشات تلقائيًا. استخدم نسخ البروفة بعد مراجعة المستلم.'
+ const state=()=>{attach.hidden=doc.getElementById('layout')?.value==='board';title.textContent=key+' • '+kind.trim()+' • '+(doc.getElementById('layout')?.value==='board'?'قالب بصمة':input.files.length?input.files.length+' صور طباعة':'⚠ بدون صور طباعة')+' • '+(doc.getElementById('ok').checked?'اعتماد يدوي':doc.querySelector('canvas').hidden?'مسودة':'بروفة للمراجعة')}
  state()
  attach.disabled=false
+ if(win&&ai&&doc.getElementById('size').value&&(input.files.length||doc.getElementById('layout').value==='board'))doc.getElementById('render').click()
  attach.onclick=()=>attachSelected(doc,key,state)
  doc.addEventListener('input',state)
  new MutationObserver(state).observe(doc.querySelector('canvas'),{attributes:true,attributeFilter:['hidden']})
@@ -280,7 +289,7 @@ if(window!==window.top){
  $('size').value=''
 }
 $('job').addEventListener('input',()=>{
- resetBatch();$('pics').value='';$('notes').value='';$('caption').value='';say('تم تفريغ بيانات الطلب السابق')
+ resetBatch();$('layout').value='grid';if(typeof showLayout==='function')showLayout();$('pics').value='';$('notes').value='';$('caption').value='';say('تم تفريغ بيانات الطلب السابق')
 })
 $('copy').onclick=async()=>{
  try{
