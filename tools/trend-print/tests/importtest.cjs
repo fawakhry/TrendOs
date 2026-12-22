@@ -17,6 +17,7 @@ function box(value,role){return {value,parentElement:{querySelector:()=>({value:
  assert.equal(ctx.classify(rows[0].text),'تابلوه • 50x70')
  assert.equal(ctx.pieces(rows).length,4)
  $('job').value='900001-01'
+ $('notes').value='تابلوه ٥٠×٧٠\nبصمة ٣٠×٤٠';$('manual').onclick();assert.equal($('list').children.length,2);$('cancel').onclick()
  tabs.push({id:2});await $('read').onclick();assert.match($('status').textContent,/واحدة/);tabs.pop();await $('read').onclick()
  boxes=[box(0),box(1,'')]
  $('use').onclick();assert.equal($('items').children.length,0)

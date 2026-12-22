@@ -1,18 +1,33 @@
 // Runs in an isolated world only when the operator requests a snapshot.
 function snapshot(){
- if(location.origin!=='https://web.whatsapp.com')return null
- const main=document.querySelector('#main')
- if(!main)return null
- const header=main.querySelector('header')
- const title=header?.querySelector('span[title]')?.title||header?.innerText?.split('\n')[0]
- if(!title)return null
+ const empty=code=>({code,rows:[]})
+ if(location.origin!=='https://web.whatsapp.com')return empty('WA0')
+ const main=document.querySelector('#main')||document.querySelector('[data-testid="conversation-panel-wrapper"]')||document.querySelector('[data-testid="conversation-panel-messages"]')||document.querySelector('[role="main"]')
+ if(!main)return empty('WA1')
+ const header=main.querySelector('header')||main.closest('[data-testid="conversation-panel-wrapper"]')?.querySelector('header')
+ const title=(header?.querySelector('[data-testid="conversation-info-header-chat-title"],span[title]')?.getAttribute('title')||header?.innerText||header?.textContent||'').trim().split('\n')[0].slice(0,120)
+ const nodes=Array.from(main.querySelectorAll('.message-in,.message-out,[data-id^="false_"],[data-id^="true_"],[data-testid="msg-container"],[data-pre-plain-text]'))
+ if(!nodes.length)return empty('WA2')
+ const unique=new Set()
+ let unknown=0,out=0
+ for(const node of nodes){
+  const el=node.closest('.message-in,.message-out')||node.closest('[data-id^="false_"],[data-id^="true_"]')||node.closest('[data-testid="msg-container"]')||node
+  if(el.closest('header,footer,[data-testid="quoted-message"],[data-testid="chat-list"]'))continue
+  if(el.closest('.message-out,[data-id^="true_"]')||el.querySelector('.message-out')){out++;continue}
+  if(!el.closest('.message-in,[data-id^="false_"]')&&!el.querySelector('.message-in')){unknown++;continue}
+  unique.add(el.querySelector('.message-in')||el)
+ }
+ if(!unique.size)return empty(unknown?'WA3':out?'WA4':'WA2')
+ const sel='.selectable-text,[data-testid="msg-text"],[data-testid="selectable-text"],[data-pre-plain-text] [dir="auto"]'
  let total=0
- const rows=Array.from(main.querySelectorAll('.message-in')).slice(-35).map(el=>{
-  const text=Array.from(el.querySelectorAll('span.selectable-text')).filter(t=>!t.parentElement.closest('span.selectable-text')).map(t=>t.innerText).join('\n').slice(0,2500)
+ const rows=[...unique].slice(-35).map(el=>{
+  const candidates=Array.from(el.querySelectorAll(sel)).filter(t=>!t.closest('header,footer,[data-testid="quoted-message"],[data-testid="msg-meta"]'))
+  const text=candidates.filter(t=>!candidates.some(other=>other!==t&&other.contains(t))).map(t=>(t.innerText||t.textContent||'').trim()).filter(Boolean).join('\n').slice(0,2500)
   const stamp=el.querySelector('[data-pre-plain-text]')?.getAttribute('data-pre-plain-text')?.slice(0,100)||''
   const images=[]
   let missing=false
   for(const img of el.querySelectorAll('img')){
+   if(img.closest('[data-testid="quoted-message"],[data-testid="avatar"],header,footer'))continue
    let w=img.naturalWidth,h=img.naturalHeight
    if(Math.max(w,h)<120||img.closest('button')?.getAttribute('aria-label')==='emoji')continue
    if(w*h>16000000||total>=14000000){missing=true;continue}
@@ -26,33 +41,12 @@ function snapshot(){
   }
   return {text,stamp,images,missing}
  }).filter(r=>r.text||r.images.length||r.missing)
- return {title,rows}
+ return {title,rows,code:rows.length?'OK':'WA5',count:unique.size}
 }
-let counter=0
-let batch,linked='',busy=false
-function resetBatch(){
- batch=null;linked='';$('list').replaceChildren();$('use').hidden=$('cancel').hidden=true
-}
-function say(s){$('status').textContent=s}
-$('cancel').onclick=()=>{resetBatch();say('تم إلغاء الاختيار')}
-$('read').onclick=async()=>{
- if(busy)return
- if(counter)return say('لمنع خلط شاتين استخدم القائمة الحالية. افتح مصممًا جديدًا لاستيراد شات آخر.')
- resetBatch()
- const id=$('job').value
- if(!/^\d{1,12}(-\d+)?$/.test(id))return say('اكتب رقم الأوردر والبند أولاً')
- busy=true
- try{
- const url='https://web.whatsapp.com/*'
- if(!await chrome.permissions.request({origins:[url]}))return say('لم تمنح صلاحية واتساب. يمكنك اختيار الصور يدويًا.')
- const tabs=await chrome.tabs.query({url,currentWindow:true})
- if(tabs.length!==1)return say('افتح تاب واتساب ويب واحدة في نفس نافذة كروم ثم أعد المحاولة.')
- const [result]=await chrome.scripting.executeScript({target:{tabId:tabs[0].id},func:snapshot})
- const data=result?.result
- if(!data?.rows.length)return say('لم تظهر رسائل واردة. افتح المحادثة وحمّل الصور أو استخدم الاختيار اليدوي.')
- if(id!==$('job').value)return say('اتغير رقم الطلب، أعد الاستيراد')
+function displayBatch(data,id){
  batch={title:data.title,rows:pieces(data.rows)};linked=id
- say('الشات «'+data.title+'» • الطلب '+id+' • راجع الهوية واختر رسائل الطلب فقط. الصور المعروضة قد تكون مصغّرة.')
+ if(!batch.rows.length){resetBatch();return say('WA6 — لا توجد أجزاء متاحة بعد استبعاد المحذوف.')}
+ say('عدد الرسائل المتاحة '+data.rows.length+' • الشات «'+data.title+'» • الطلب '+id+' • راجع الهوية واختر رسائل الطلب فقط. الصور المعروضة قد تكون مصغّرة.')
  batch.rows.forEach((r,i)=>{
  if(r.index===undefined)return
  const line=document.createElement('div'),box=document.createElement('input')
@@ -76,7 +70,51 @@ $('read').onclick=async()=>{
  })
  $('use').hidden=$('cancel').hidden=false
  $('list').scrollTop=$('list').scrollHeight
- }catch{resetBatch();say('تعذر الوصول للشات. راجع الصلاحية أو استخدم الاختيار اليدوي.')}
+}
+let counter=0
+let batch,linked='',busy=false
+function resetBatch(){
+ batch=null;linked='';$('list').replaceChildren();$('use').hidden=$('cancel').hidden=true
+}
+function say(s){$('status').textContent=s}
+$('manual').onclick=()=>{
+ if(busy||counter)return
+ const id=$('job').value
+ if(!/^\d{1,12}(-\d+)?$/.test(id))return say('أدخل رقم الطلب أولًا.')
+ const lines=$('notes').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+ if(!lines.length)return say('الصق نص الطلب في خانة الطلب أولًا.')
+ resetBatch()
+ displayBatch({title:'إدخال يدوي',rows:lines.map(text=>({text,images:[]}))},id)
+}
+$('cancel').onclick=()=>{resetBatch();say('تم إلغاء الاختيار')}
+$('read').onclick=async()=>{
+ if(busy)return
+ if(counter)return say('لمنع خلط شاتين استخدم القائمة الحالية. افتح مصممًا جديدًا لاستيراد شات آخر.')
+ resetBatch()
+ const id=$('job').value
+ if(!/^\d{1,12}(-\d+)?$/.test(id))return say('اكتب رقم الأوردر والبند أولاً')
+ busy=true; say('جارٍ قراءة الشات…')
+ try{
+ const url='https://web.whatsapp.com/*'
+ if(!await chrome.permissions.request({origins:[url]}))return say('لم تمنح صلاحية واتساب. يمكنك اختيار الصور يدويًا.')
+ const tabs=await chrome.tabs.query({url,currentWindow:true})
+ if(!tabs.length)return say('افتح واتساب ويب في نفس نافذة المصمم.')
+ if(tabs.length!==1)return say('افتح تاب واتساب ويب واحدة في نفس نافذة كروم ثم أعد المحاولة.')
+ const [result]=await chrome.scripting.executeScript({target:{tabId:tabs[0].id},func:snapshot})
+ const data=result?.result
+ if(!data?.rows?.length){
+ const code=data?.code||'WA0'
+ const reasons={WA0:'لم تصل نتيجة من واتساب',WA1:'تعذر تحديد لوحة المحادثة',WA2:'لم يظهر هيكل الرسائل في لوحة المحادثة',WA3:'تعذر تحديد الوارد من الصادر بأمان',WA4:'ظهرت رسائل صادرة فقط',WA5:'ظهر الوارد دون نص أو صور قابلة للقراءة'}
+ return say(code+' — '+reasons[code]+'. اعرض رسائل الطلب في واتساب وأعد المحاولة أو الصق النص واضغط تقسيم النص الملصوق.')
+ }
+ if(id!==$('job').value)return say('اتغير رقم الطلب، أعد الاستيراد')
+ if(!data.title){
+ const verified=prompt('تعذر قراءة اسم الشات. راجع التبويب واكتب اسم الشات بنفسك أو ألغِ.')
+ if(!verified?.trim())return say('لم يتم الاستيراد. راجع الشات أولًا.')
+ data.title=verified.trim()+' (تسمية يدوية)'
+ }
+ displayBatch(data,id)
+ }catch{resetBatch();say('WA7 — تعذر تنفيذ القراءة. راجع الصلاحية أو استخدم الاختيار اليدوي.')}
  finally{busy=false}
 }
 $('use').onclick=()=>{
@@ -125,7 +163,7 @@ $('use').onclick=()=>{
  detail.append(frame);detail.open=true
  $('items').append(detail)
  $('job').readOnly=true
- $('single').hidden=true;$('read').disabled=true;$('cancel').hidden=true
+ $('single').hidden=true;$('read').disabled=true;$('manual').disabled=true;$('cancel').hidden=true
  boxes.forEach(box=>{box.checked=false;box.disabled=true;box.parentElement.append(document.createTextNode(' ← '+key))})
  say('تم إنشاء '+key+' • حدد رسائل البند التالي. المرجع لا يدخل الطباعة. راجع أي تعليمات ناقصة.')
 }

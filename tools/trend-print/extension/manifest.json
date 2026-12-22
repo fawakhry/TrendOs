@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Trend Print • مطبعجي",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "permissions": [
     "downloads",
     "scripting"
