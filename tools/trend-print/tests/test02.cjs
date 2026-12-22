@@ -1,3 +1,4 @@
+global.window=global;global.top=global
 const fs=require('fs'),assert=require('assert'),els={}
 global.document={getElementById:id=>els[id]??={add(){},value:''},querySelector:()=>({getContext:()=>({fillRect(){},drawImage(){}})}),querySelectorAll:()=>[]}
 global.Option=class{}

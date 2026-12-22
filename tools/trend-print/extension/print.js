@@ -6,13 +6,14 @@ let ver,seq=0
 function clear(){seq++;c.hidden=true;$('info').textContent='';$('ok').checked=false;for(let k of ['copy','proof','reply','ok','save'])$(k).disabled=true}
 document.querySelectorAll('input:not(#ok),select,textarea').forEach(a=>a.oninput=clear)
 $('guess').onclick=()=>{
-clear();let t=$('notes').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,'')
+clear();if(window!==window.top)$('size').value='';let t=$('notes').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,'')
 t=t.replace(/في/g,'×');let s=sizes.filter(x=>new RegExp('(^|\\D)'+x.replace('x','[xX×*ف]')+'(?!\\d)').test(t))
 if(s.length===1){$('size').value=s[0];$('info').textContent='راجع المقاس المقترح قبل إنشاء البروفة'}else $('info').textContent='حدد المقاس يدويًا'
 }
 $('render').onclick=async()=>{
 clear();const run=seq,f=[...$('pics').files],n=f.length
-if(!/^\d{1,12}(-\d+)?$/.test($('job').value)||!n||n>9)return alert('راجع رقم الأوردر وعدد الصور')
+if(!/^\d{1,12}(-\d+)?(-P\d+)?$/.test($('job').value)||!n||n>9)return alert('راجع رقم الأوردر وعدد الصور')
+if(!$('size').value)return alert('اختر مقاس البند أولاً')
 let [w,h]=$('size').value.split('x').map(x=>Math.round(x*300/2.54))
 c.width=w;c.height=h;g.fillStyle='white';g.fillRect(0,0,w,h)
 let label=$('caption').value.trim(),area=label?h*.84:h,cols=Math.min(n,Math.ceil(Math.sqrt(n*w/area))),rows=Math.ceil(n/cols),low=false
@@ -32,7 +33,8 @@ c.hidden=false;for(let k of ['copy','proof','reply','ok'])$(k).disabled=false
 $('reply').onclick=()=>navigator.clipboard.writeText('دي بروفة طلبك رقم '+ver+' ❤️ راجع الصور والكتابة والمقاس ورد على البروفة دي بكلمة اعتمد أو اكتب التعديل المطلوب.')
 $('ok').onchange=()=>$('save').disabled=!$('ok').checked
 function download(canvas,path){
-let name='TrendPrint/'+path+'/'+ver+'.jpg'
+const item=$('job').value
+let name='TrendPrint/'+(item.includes('-P')?item.split('-P')[0]+'/'+item+'/':'')+path+'/'+ver+'.jpg'
 canvas.toBlob(async blob=>{
 if(!blob)return alert('تعذر تصدير الصورة')
 let a=new Uint8Array(await blob.arrayBuffer())

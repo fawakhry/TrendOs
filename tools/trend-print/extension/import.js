@@ -28,6 +28,7 @@ function snapshot(){
  }).filter(r=>r.text||r.images.length||r.missing)
  return {title,rows}
 }
+let counter=0
 let batch,linked='',busy=false
 function resetBatch(){
  batch=null;linked='';$('list').replaceChildren();$('use').hidden=$('cancel').hidden=true
@@ -36,6 +37,7 @@ function say(s){$('status').textContent=s}
 $('cancel').onclick=()=>{resetBatch();say('تم إلغاء الاختيار')}
 $('read').onclick=async()=>{
  if(busy)return
+ if(counter)return say('لمنع خلط شاتين استخدم القائمة الحالية. افتح مصممًا جديدًا لاستيراد شات آخر.')
  resetBatch()
  const id=$('job').value
  if(!/^\d{1,12}(-\d+)?$/.test(id))return say('اكتب رقم الأوردر والبند أولاً')
@@ -49,13 +51,23 @@ $('read').onclick=async()=>{
  const data=result?.result
  if(!data?.rows.length)return say('لم تظهر رسائل واردة. افتح المحادثة وحمّل الصور أو استخدم الاختيار اليدوي.')
  if(id!==$('job').value)return say('اتغير رقم الطلب، أعد الاستيراد')
- batch=data;linked=id
+ batch={title:data.title,rows:pieces(data.rows)};linked=id
  say('الشات «'+data.title+'» • الطلب '+id+' • راجع الهوية واختر رسائل الطلب فقط. الصور المعروضة قد تكون مصغّرة.')
- data.rows.forEach((r,i)=>{
- const line=document.createElement('label'),box=document.createElement('input')
+ batch.rows.forEach((r,i)=>{
+ if(r.index===undefined)return
+ const line=document.createElement('div'),box=document.createElement('input')
  line.style='display:block;border-bottom:1px solid #ccd;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere'
  box.type='checkbox';box.value=i
- line.append(box,document.createTextNode(r.stamp+' '+r.text+(r.missing?' [صورة لم تُنقل، اختر الأصل يدويًا]':'')))
+ box.setAttribute('aria-label','تحديد جزء من الرسالة '+(r.index+1))
+ line.append(document.createTextNode('رسالة '+(r.index+1)+' | '+r.hint+' '))
+ if(r.images.length){
+ const role=document.createElement('select')
+ role.add(new Option('اختار دور الصورة',''))
+ role.add(new Option('صورة للطباعة','print'))
+ role.add(new Option('مرجع للتصميم فقط','ref'))
+ line.append(role)
+ }
+ line.append(box,document.createTextNode((r.stamp||'')+' '+r.text+(r.missing?' [صورة لم تُنقل، اختر الأصل يدويًا]':'')))
  for(const image of r.images){
  let thumb=new Image();thumb.src=image.src;thumb.style='max-width:120px;max-height:90px;vertical-align:middle'
  line.append(thumb,document.createTextNode(' '+image.w+' × '+image.h+' '))
@@ -69,17 +81,60 @@ $('read').onclick=async()=>{
 }
 $('use').onclick=()=>{
  if(!batch||linked!==$('job').value){resetBatch();return say('أعد ربط الطلب بالشات')}
- const chosen=Array.from($('list').querySelectorAll('input:checked'),b=>batch.rows[Number(b.value)])
- const imgs=chosen.flatMap(r=>r.images)
- if(!chosen.length||imgs.length>9||chosen.some(r=>r.missing))return say('اختر رسائل كاملة بحد أقصى ٩ صور. للصور غير المتاحة استخدم الأصل يدويًا.')
- if(!confirm('هل تأكدت أن شات «'+batch.title+'» يخص الطلب '+linked+'؟ سيتم استبدال النص والصور السابقة ومسح العبارة.'))return
- let dt=new DataTransfer()
+ const boxes=Array.from($('list').querySelectorAll('input:checked'))
+ const chosen=boxes.map(b=>batch.rows[Number(b.value)])
+ if(!boxes.length)return say('حدد تعليمات وصور بند واحد من الشات.')
+ const imgs=[],refs=[]
+ for(const box of boxes){
+ const part=batch.rows[Number(box.value)]
+ if(part.images.length){
+ const role=box.parentElement.querySelector('select').value
+ if(!role)return say('حدد لكل صورة هل هي للطباعة أم مرجع فقط.')
+ ;(role==='print'?imgs:refs).push(part.images[0])
+ }
+ }
+ if(imgs.length>9)return say('الحد ٩ صور للطباعة في البند الواحد')
+ const notes=chosen.map(r=>r.text).filter(Boolean).join('\n')
+ const kind=prompt('راجع أنه بند طباعة واحد للطلب '+linked+' من شات «'+batch.title+'». اكتب اسم البند أو ألغِ للمراجعة.',classify(notes).split(' • ')[0])
+ if(!kind?.trim()||/^(مراجعة|استفسار|راجع تقسيم)/.test(kind.trim()))return say('اكتب اسم منتج الطباعة بعد التحقق من المطلوب.')
+ const key=itemKey(linked,++counter),detail=document.createElement('details'),title=document.createElement('summary')
+ title.textContent=key+' • '+kind.trim()+' • '+imgs.length+' صور طباعة • '+refs.length+' مراجع • مسودة'
+ detail.append(title)
+ for(const ref of refs){
+ const img=new Image();img.src=ref.src;img.alt='مرجع فقط';img.style='max-height:180px;max-width:95%'
+ detail.append(img)
+ }
+ const frame=document.createElement('iframe')
+ frame.title=key
+ frame.onload=()=>{
+ const doc=frame.contentDocument
+ if(!doc||!doc.getElementById('job'))return
+ const dt=new DataTransfer()
  imgs.forEach(({src},i)=>{
- let bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0))
+ const bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0))
  dt.items.add(new File([bytes],'photo-'+i+'.png',{type:'image/png'}))
  })
- clear();$('pics').files=dt.files;$('caption').value='';$('notes').value=chosen.map(r=>r.text).join('\n')
- $('guess').click();resetBatch();say('تم نقل '+imgs.length+' صورة. راجع المقاس واكتب العبارة المطلوبة ثم أنشئ البروفة.')
+ doc.getElementById('pics').files=dt.files
+ doc.getElementById('notes').value=notes
+ doc.getElementById('guess').click()
+ const state=()=>{title.textContent=key+' • '+kind.trim()+' • '+(doc.getElementById('ok').checked?'اعتماد يدوي':doc.querySelector('canvas').hidden?'مسودة':'بروفة للمراجعة')}
+ doc.addEventListener('input',state)
+ new MutationObserver(state).observe(doc.querySelector('canvas'),{attributes:true,attributeFilter:['hidden']})
+ }
+ frame.src='print.html#'+key
+ detail.append(frame);detail.open=true
+ $('items').append(detail)
+ $('job').readOnly=true
+ $('single').hidden=true;$('read').disabled=true;$('cancel').hidden=true
+ boxes.forEach(box=>{box.checked=false;box.disabled=true;box.parentElement.append(document.createTextNode(' ← '+key))})
+ say('تم إنشاء '+key+' • حدد رسائل البند التالي. المرجع لا يدخل الطباعة. راجع أي تعليمات ناقصة.')
+}
+if(window!==window.top){
+ $('source').hidden=true
+ $('job').readOnly=true
+ document.querySelector('h2').textContent='بند طباعة • '+$('job').value
+ $('size').add(new Option('حدد المقاس',''),0)
+ $('size').value=''
 }
 $('job').addEventListener('input',()=>{
  resetBatch();$('pics').value='';$('notes').value='';$('caption').value='';say('تم تفريغ بيانات الطلب السابق')

@@ -1,17 +1,36 @@
-const fs=require('fs'),assert=require('assert'),els={}
-const $=id=>els[id]??={value:'',addEventListener(k,f){this[k]=f},replaceChildren(){},append(){},querySelectorAll(){return [{value:0}]},click(){}}
-const chrome={permissions:{request:async()=>true},tabs:{query:async()=>[{id:1}]},scripting:{executeScript:async({func})=>[{result:func()}]}}
-global.DataTransfer=class{files=[];items={add:f=>this.files.push(f)}}
-const location={origin:"https://web.whatsapp.com"}
-const document={createElement:()=>({append(){},getContext:()=>({drawImage(){}}),toDataURL:()=>'data:image/png;base64,AAAA'}),createTextNode:s=>s,querySelector:()=>({querySelector:()=>({querySelector:()=>({title:'Test'})}),querySelectorAll:()=>[{querySelector:()=>null,querySelectorAll:k=>k==='img'?[{naturalWidth:500,naturalHeight:600,closest:()=>null}]:[{parentElement:{closest:()=>null},innerText:'مج ٢٠×٩'}]}]})}
-global.Image=class{}
-const confirm=()=>true,clear=()=>{}
-eval(fs.readFileSync('extension/import.js','utf8')+`
+const fs=require('fs'),assert=require('node:assert/strict'),vm=require('vm')
+const elements={}
+function node(){
+ return {children:[],value:'',addEventListener(k,f){this[k]=f},setAttribute(){},add(){},append(...a){this.children.push(...a)},replaceChildren(){this.children=[]},querySelectorAll(){return boxes},click(){}}
+}
+const $=id=>elements[id]??=node()
+const img={src:'data:image/png;base64,AAAA',w:600,h:400}
+const rows=[{text:'تابلوه ٥٠×٧٠',images:[img]},{text:'بصمة ٣٠×٤٠',images:[img]},{text:'تم حذف هذه الرسالة',images:[]}]
+let boxes=[],tabs=[{id:1}]
+const ctx={$,window:global,document:{createElement:node,createTextNode:t=>t},Option:class{},Image:class{},prompt:(_,v)=>v,confirm:()=>true,chrome:{permissions:{request:async()=>true},tabs:{query:async()=>tabs},scripting:{executeScript:async()=>[{result:{title:'demo',rows}}]}}}
+ctx.window={};ctx.window.top=ctx.window
+vm.runInNewContext(['items','import'].map(s=>fs.readFileSync('extension/'+s+'.js','utf8')).join('\n'),ctx)
+function box(value,role){return {value,parentElement:{querySelector:()=>({value:role}),append(){}}}}
 ;(async()=>{
-$('job').value='900001-01';await $('read').onclick();assert.equal(batch.rows.length,1)
-$('use').onclick();assert.equal($('pics').files.length,1);assert.equal($('notes').value,'مج ٢٠×٩')
-$('job').input();assert.equal($('notes').value,'');assert.equal($('pics').value,'')
-await $('read').onclick();$('job').value='999';$('use').onclick();assert.equal(batch,null)
-chrome.tabs.query=async()=>[{id:1},{id:2}];await $('read').onclick();assert.equal(batch,null)
-console.log('IMPORT PASS')
-})()`)
+ assert.equal(ctx.classify('جرنان ينفع؟'),'استفسار محتمل')
+ assert.equal(ctx.classify('حفر ليزر'),'مراجعة القسم')
+ assert.equal(ctx.classify(rows[0].text),'تابلوه • 50x70')
+ assert.equal(ctx.pieces(rows).length,4)
+ $('job').value='900001-01'
+ tabs.push({id:2});await $('read').onclick();assert.match($('status').textContent,/واحدة/);tabs.pop();await $('read').onclick()
+ boxes=[box(0),box(1,'')]
+ $('use').onclick();assert.equal($('items').children.length,0)
+ boxes=[box(0),box(1,'print')]
+ $('use').onclick();assert(boxes.every(b=>b.disabled))
+ boxes=[box(2),box(3,'ref')]
+ $('use').onclick()
+ const cards=$('items').children
+ assert.equal(cards.length,2)
+ assert.equal(cards[0].children.at(-1).src,'print.html#900001-01-P01')
+ assert.equal(cards[1].children.at(-1).src,'print.html#900001-01-P02')
+ assert.match(cards[1].children[0].textContent,/0 صور طباعة/)
+ assert.equal(cards[0].children.length,2)
+ assert.equal(cards[1].children.length,3)
+ assert.equal($('read').disabled,true)
+ console.log('PASS: split, reference exclusion, unresolved role, deleted messages, multiple tabs')
+})()
