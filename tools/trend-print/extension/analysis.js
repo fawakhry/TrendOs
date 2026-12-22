@@ -148,6 +148,7 @@ function present(plan,current,allowed,scope=allowed,fast=false){
   const ids=[...item.textIds,...item.printIds,...item.referenceIds,...item.assetIds,...item.noteIds]
   line(card,'strong',item.product+'  •  '+(item.size||'المقاس غير محدد'))
   line(card,'p','العبارة المقترحة • '+(item.caption||'لا توجد عبارة مؤكدة'))
+  if(item.needsReview)line(card,'strong',' • راجع الربط ثم اضغط إنشاء مسودة بعد المراجعة لهذا البند.').style.color='#a74710'
   if(item.instructions)line(card,'p','التنفيذ • '+item.instructions)
   if(item.missing)line(card,'p','استكمل قبل الطباعة • '+item.missing).style.color='#a74710'
   for(const id of ids){
@@ -170,11 +171,11 @@ function present(plan,current,allowed,scope=allowed,fast=false){
    item.done=true;button.disabled=true;button.textContent='تم إنشاء المسودة'
   }
   button.onclick=()=>build()
-  designers.set(item,()=>{if(!pending?.size&&!item.done&&item.size&&(item.printIds.length||/بصم[هة]/.test(item.product))&&
+  designers.set(item,()=>{if(!pending?.size&&!item.done&&!item.needsReview&&item.size&&(item.printIds.length||/بصم[هة]/.test(item.product))&&
     !ids.some(id=>current.rows[id-1].missing)&&!(/ليزر|حفر|تطريز|مكبس/.test(item.product)))build(true)})
  }
  for(const it of items){draw(it);out.append(cards.get(it))}
- if(fast){
+ if(fast&&items.some(it=>!it.needsReview)){
   const run=()=>{for(const build of designers.values())build()}
   if(pending?.size){
    const go=line(out,'button','صمّم البنود بعد حسم المرفقات')
@@ -185,6 +186,36 @@ function present(plan,current,allowed,scope=allowed,fast=false){
    }
   }else run()
  }
+}
+// Offline recovery can propose explicit single-product texts only. All media stays unassigned.
+function localPlan(current,scope){
+ const items=[]
+ for(const id of scope){
+  const row=current.rows[id-1]
+  if(!row?.text||row.used||row.voiceOnly||row.missing)continue
+  const [product,size]=classify(row.text).split(' • ')
+  if(!size||!/^\d+x\d+$/.test(size)||!sizes.includes(size))continue
+  const parsed=parseCaption(row.text)
+  items.push({product,size,caption:product==='بصمة'?'':parsed.text||'',instructions:'اقتراح محلي من رسالة واحدة فقط',missing:'راجع أي رسائل مكملة والصور.',textIds:[id],printIds:[],referenceIds:[],needsReview:true})
+ }
+ return {items,review:'فرز محلي بدون تكلفة. الصور تحتاج تحديد دورها. راجع بقية الرسائل.'}
+}
+function localReview(current,scope){
+ const plan=localPlan(current,scope)
+ $('proposals').replaceChildren()
+ if(!plan.items.length){
+  $('feedback').textContent='لم نجد منتجًا ومقاسًا واضحين في رسالة واحدة. حدد النص والصور من القائمة فوق واضغط إنشاء بند طباعة من المحدد.'
+  return
+ }
+ present(plan,current,scope,scope,false)
+ $('feedback').textContent='اقتراحات محلية للمراجعة • '+plan.items.length+' • لم يتم طلب تحليل مدفوع جديد.'
+}
+$('offline').onclick=()=>{
+ if(busy||!batch||linked!==$('job').value)return
+ try{
+  const scope=new Set(availableParts(batch,Number($('first').value),Number($('last').value)).map(({i})=>i+1))
+  localReview(batch,scope)
+ }catch{$('feedback').textContent='راجع نطاق الرسائل.'}
 }
 $('fast').onclick=()=>runPlan(true)
 $('analyze').onclick=()=>runPlan(false)
@@ -212,6 +243,11 @@ async function runPlan(fast){
   if(batch!==current)return
   const result=await chrome.runtime.sendNativeMessage('com.trendmall.print',{action:'analyze',parts}).catch(()=>{throw Error('bridge')})
   if(batch!==current)return
+  if(result?.error==='mapping'||(result?.ok&&!result.plan?.items?.length)){
+   localReview(current,scope)
+   $('feedback').textContent='لم يرجع التحليل بنودًا قابلة للربط. '+$('feedback').textContent
+   return
+  }
   if(!result?.ok)throw Error(result?.error||'bridge')
   present(result.plan,current,new Set(parts.map(p=>p.id)),scope,fast)
   if(fast&&counter)$('items').scrollIntoView?.()
