@@ -210,10 +210,18 @@ $('use').onclick=()=>{
  if(!kind?.trim()||/^(مراجعة|استفسار|راجع تقسيم)/.test(kind.trim()))return say('اكتب اسم منتج الطباعة بعد التحقق من المطلوب.')
  createItem(kind,notes,imgs,refs,boxes,chosen)
 }
-function createItem(kind,notes,imgs,refs,boxes,chosen,ai){
+function createItem(kind,notes,imgs,refs,boxes,chosen,ai,assets=[]){
  const key=itemKey(linked,++counter),detail=document.createElement('details'),title=document.createElement('summary')
  title.textContent=key+' • '+kind.trim()+' • '+imgs.length+' صور طباعة • '+refs.length+' مراجع • مسودة'
  detail.append(title)
+ for(const [index,asset] of assets.entries()){
+  const panel=document.createElement('div')
+  panel.textContent='عنصر للتصميم • أضفه أثناء التصميم قبل اعتماد النسخة النهائية. لا يطبع تلقائيًا.'
+  const img=new Image();img.src=asset.src;img.style='max-height:170px;display:block'
+  const link=document.createElement('a');link.href=asset.src;link.download=key+'-asset-'+(index+1)+'.png'
+  link.textContent='تنزيل عنصر التصميم '+(index+1)
+  panel.append(img,link);detail.append(panel)
+ }
  for(const ref of refs){
  const img=new Image();img.src=ref.src;img.alt='مرجع فقط';img.style='max-height:180px;max-width:95%'
  detail.append(img)

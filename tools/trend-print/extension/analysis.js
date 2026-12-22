@@ -33,42 +33,135 @@ const reasons={range:'اختار نطاق فيه من ١ إلى ٨٠ جزءًا 
 function line(parent,tag,text){
  const n=document.createElement(tag);n.textContent=text;parent.append(n);return n
 }
-function present(plan,current,allowed){
+// All matching happens locally against the current snapshot, never against a name.
+function attachmentHint(r,items,rows){
+ const same=items.filter(it=>it.textIds.some(id=>rows[id-1].index===r.index))
+ if(same.length===1)return {item:same[0],why:'نفس رسالة الطلب'}
+ if(same.length||!r.images.length)return null
+ const adjacent=items.filter(it=>it.textIds.some(id=>rows[id-1].index===r.index-1))
+ if(adjacent.length!==1)return null
+ const item=adjacent[0]
+ const notes=item.textIds.map(id=>rows[id-1].text).join('\n')
+ if(!/بصم[ةه]/.test(item.product+' '+notes))return null
+ if(!/(?:^|\s)[ء-ي]\s+[ء-ي](?:\s|$)|حرفين|حروف|مونوجرام/.test(notes))return null
+ return {item,why:'الصورة بعد طلب بصمة فيه حروف. راجع هل دي الحروف المطلوبة'}
+}
+function checkArtworkText(item){
+ if(/بصم[هة]/.test(item.product)&&/(?:^|\s)(?:كبير[ةه]?|صغير[ةه]?|وفوق|وتحت|بخط|فوقها|تحتها)(?=\s|$)/.test(item.caption)){
+  item.instructions+=' • راجع ترتيب الأسماء من الرسالة. النص المختلط بالتعليمات: '+item.caption
+  item.caption=''
+  item.missing+=' اكتب النص النهائي وحده بعد مراجعة الأسماء والتواريخ.'
+ }
+}
+function previewPart(where,r){
+ if(r.images.length){
+  const im=new Image();im.src=r.images[0].src;im.alt='مرفق الرسالة '+(r.index+1)
+  im.style='max-width:185px;max-height:165px;display:block;margin:8px 0'
+  where.append(im)
+ }
+}
+function reviewExtras(out,items,current,scope,assigned,redraw){
+ const left=[...scope].filter(id=>!assigned.has(id)&&!current.rows[id-1].used)
+ if(!left.length)return
+ const panel=document.createElement('article')
+ panel.style='border:2px solid #ca8a04;background:#fffbeb'
+ line(panel,'strong','راجع الأجزاء غير المربوطة ('+left.length+')')
+ line(panel,'p','اختار البند ودور الصورة أو استبعدها من التحليل الحالي. عنصر التصميم محفوظ مع المسودة ولا يدخل شبكة الصور.')
+ const count=line(panel,'p','')
+ const pending=new Set()
+ const update=()=>{count.textContent=pending.size?'صور تحتاج قرار قبل فتح المسودات: '+pending.size:'تمت مراجعة الصور المتاحة'}
+ for(const id of left){
+  const r=current.rows[id-1],image=!!r.images.length
+  const row=line(panel,'div','رسالة '+(r.index+1)+(r.review?' • تأكد من المرسل':'')+(r.text?' • '+r.text:'')+(r.missing?' • مرفق ناقص، راجع الأصل في واتساب':''))
+  previewPart(row,r)
+  if(image||r.missing)pending.add(id)
+  if(r.missing&&!image)line(row,'p','الصورة غير متاحة، استبعد هذا الجزء بعد المراجعة وأضف الملف الأصلي يدويًا.')
+  const suggestion=attachmentHint(r,items,current.rows)
+  if(suggestion)line(row,'p','اقتراح • '+suggestion.item.product+' — '+suggestion.why)
+  const choice=document.createElement('select')
+  const option=(value,text)=>{const opt=line(choice,'option',text);opt.value=value}
+  option('','اختر الربط')
+  items.forEach((it,i)=>{
+   if(it.done)return
+   const name=(i+1)+' • '+it.product+' '+it.size+' — '
+   if(image){
+    option(i+':asset',name+'عنصر تصميم (حروف أو شعار)')
+    option(i+':ref',name+'مرجع شكل')
+    option(i+':print',name+'صورة للطباعة')
+   }else option(i+':note',name+'تعليمات إضافية')
+  })
+  option('skip','خارج الطلب أو للمتابعة فقط')
+  choice.value=suggestion?items.indexOf(suggestion.item)+(image?':asset':':note'):''
+  row.append(choice)
+  const apply=line(row,'button','تأكيد الاختيار')
+  apply.onclick=()=>{
+   if(batch!==current||r.used||linked!==$('job').value)return say('راجع الطلب الحالي.')
+   if(!choice.value)return say('اختر البند ودور المرفق.')
+   if(choice.value==='skip'){
+    if(!confirm('استبعاد الجزء من التحليل فقط؟ سيظل في قائمة الرسائل.'))return
+    choice.disabled=true;apply.disabled=true;apply.textContent='مستبعد من هذا التحليل'
+    pending.delete(id);update();return
+   }
+   const [idx,role]=choice.value.split(':'),item=items[Number(idx)]
+   if(!item||item.done)return say('اختار بندًا لم يتم فتحه بعد.')
+   if(role==='print'&&item.printIds.length>=9)return say('الحد ٩ صور للطباعة.')
+   const field={asset:'assetIds',ref:'referenceIds',print:'printIds',note:'noteIds'}[role]
+   item[field].push(id)
+   pending.delete(id);update()
+   choice.disabled=true;apply.disabled=true;apply.textContent='تم الربط • '+item.product
+   redraw(item)
+   const undo=line(row,'button','تغيير الربط')
+   undo.onclick=()=>{
+    if(item.done)return say('المسودة اتفتحت بالفعل.')
+    item[field]=item[field].filter(n=>n!==id)
+    if(image||r.missing)pending.add(id)
+    update();choice.disabled=false;apply.disabled=false;apply.textContent='تأكيد الاختيار';undo.remove();redraw(item)
+   }
+  }
+ }
+ update();out.append(panel)
+ return pending
+}
+function present(plan,current,allowed,scope=allowed){
  const out=$('proposals');out.replaceChildren()
  if(plan.timing)line(out,'p','الموعد المطلوب • '+plan.timing)
  if(plan.review)line(out,'p','ملاحظات للمراجعة • '+plan.review)
- const assigned=new Set()
- for(const item of plan.items){
-  const ids=[...item.textIds,...item.printIds,...item.referenceIds]
-  if(ids.some(id=>!allowed.has(id)))continue
-  ids.forEach(id=>assigned.add(id))
-  const card=document.createElement('article')
+ const assigned=new Set(),cards=new Map()
+ const items=plan.items.filter(it=>[...it.textIds,...it.printIds,...it.referenceIds].every(id=>allowed.has(id))).map(it=>({...it,printIds:[...it.printIds],referenceIds:[...it.referenceIds],assetIds:[],noteIds:[]}))
+ for(const item of items){
+  checkArtworkText(item)
+  for(const id of [...item.textIds,...item.printIds,...item.referenceIds])assigned.add(id)
+  cards.set(item,document.createElement('article'))
+ }
+ const pending=reviewExtras(out,items,current,scope,assigned,draw)
+ function draw(item){
+  const card=cards.get(item);card.replaceChildren()
+  const ids=[...item.textIds,...item.printIds,...item.referenceIds,...item.assetIds,...item.noteIds]
   line(card,'strong',item.product+'  •  '+(item.size||'المقاس غير محدد'))
   line(card,'p','العبارة المقترحة • '+(item.caption||'لا توجد عبارة مؤكدة'))
   if(item.instructions)line(card,'p','التنفيذ • '+item.instructions)
   if(item.missing)line(card,'p','استكمل قبل الطباعة • '+item.missing).style.color='#a74710'
   for(const id of ids){
    const r=current.rows[id-1]
-   const p=line(card,'div','رسالة '+(r.index+1)+' • '+(r.images.length?(item.printIds.includes(id)?'طباعة':'مرجع'):r.text)+(r.review?' • راجع المرسل':''))
-   if(r.images.length){const im=new Image();im.src=r.images[0].src;im.style='max-width:120px;max-height:95px;display:block';p.append(im)}
+   const role=item.assetIds.includes(id)?'عنصر تصميم':item.printIds.includes(id)?'طباعة':'مرجع'
+   const p=line(card,'div','رسالة '+(r.index+1)+' • '+(r.images.length?role:r.text)+(r.review?' • راجع المرسل':''))
+   previewPart(p,r)
   }
   const button=line(card,'button','إنشاء مسودة بعد المراجعة')
   button.onclick=()=>{
    if(current!==batch||linked!==$('job').value)return say('أعد التحليل بعد تغيير الطلب')
+   if(pending?.size){out.scrollIntoView?.();return say('راجع الصور غير المربوطة أولًا.')}
    const entries=ids.map(id=>current.rows[id-1])
    if(entries.some(r=>r.used&&r.images.length))return say('الصورة مرتبطة ببند بالفعل.')
    if(!confirm('هل راجعت المرسل والطلب '+linked+' وأدوار الصور لهذا البند؟ ستُنشأ مسودة '+item.product+' فقط.'))return
    const picks=entries.filter(r=>!r.used)
-   const imgs=item.printIds.map(id=>current.rows[id-1].images[0])
-   const refs=item.referenceIds.map(id=>current.rows[id-1].images[0])
-   const notes=item.textIds.map(id=>current.rows[id-1].text).join('\n')
-   createItem(item.product,notes,imgs,refs,picks.map(r=>r.box),picks,item)
-   button.disabled=true;button.textContent='تم إنشاء المسودة'
+   const photos=keys=>keys.map(id=>current.rows[id-1].images[0])
+   const notes=[...item.textIds,...item.noteIds].map(id=>current.rows[id-1].text).join('\n')
+   createItem(item.product,notes,photos(item.printIds),photos(item.referenceIds),picks.map(r=>r.box),picks,item,photos(item.assetIds))
+   item.done=true;button.disabled=true;button.textContent='تم إنشاء المسودة'
   }
-  out.append(card)
  }
- const remaining=[...new Set([...allowed].filter(id=>!assigned.has(id)).map(id=>current.rows[id-1].index+1))]
- if(remaining.length)line(out,'p','أجزاء غير مربوطة من الرسائل '+remaining.join('، ')+' • راجعها في القائمة.')
+ for(const it of items){draw(it);out.append(cards.get(it))}
 }
 $('analyze').onclick=async()=>{
  if(busy||!batch||linked!==$('job').value)return
@@ -76,6 +169,7 @@ $('analyze').onclick=async()=>{
  const feedback=$('feedback')
  try{
   let candidates=availableParts(current,Number($('first').value),Number($('last').value))
+  const scope=new Set(current.rows.flatMap((r,i)=>!r.used&&r.index+1>=Number($('first').value)&&r.index+1<=Number($('last').value)?[i+1]:[]))
   const pics=candidates.filter(({r})=>r.images.length).length
   candidates=candidates.filter(({r})=>sendImages||!r.images.length)
   if(!candidates.some(({r})=>r.text))return feedback.textContent='حدد نطاقًا يشمل تعليمات مكتوبة.'
@@ -94,8 +188,8 @@ $('analyze').onclick=async()=>{
   const result=await chrome.runtime.sendNativeMessage('com.trendmall.print',{action:'analyze',parts}).catch(()=>{throw Error('bridge')})
   if(batch!==current)return
   if(!result?.ok)throw Error(result?.error||'bridge')
-  present(result.plan,current,new Set(parts.map(p=>p.id)))
-  feedback.textContent='بنود مقترحة: '+result.plan.items.length+(sendImages?' • راجع أدوار الصور':' • تحليل نصي فقط، ضم صور التنفيذ يدويًا.')
+  present(result.plan,current,new Set(parts.map(p=>p.id)),scope)
+  feedback.textContent='بنود مقترحة: '+result.plan.items.length+(sendImages?' • راجع أدوار الصور':' • تحليل نصي فقط، راجع المرفقات محليًا.')
  }catch(e){if(batch===current)feedback.textContent=reasons[e.message]||'تعذر التحليل. استخدم الفرز اليدوي.'}
  finally{busy=false;$('analyze').disabled=false}
 }
