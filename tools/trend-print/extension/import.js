@@ -35,6 +35,7 @@ function snapshot(){
  const rows=[...unique].slice(-35).map(([el,review])=>{
   const candidates=Array.from(el.querySelectorAll(sel)).filter(t=>!t.closest('header,footer,[data-testid="quoted-message"],[data-testid="msg-meta"]'))
   let text=candidates.filter(t=>!candidates.some(other=>other!==t&&other.contains(t))).map(readText).filter(Boolean).join('\n').slice(0,2500)
+  const fallback=!text
   if(!text){
    const body=el.matches?.('[data-pre-plain-text]')?el:el.querySelector('[data-pre-plain-text]')||(el.matches?.('[data-testid="msg-container"]')?el:null)
    if(body&&!body.querySelector('[data-testid="quoted-message"]')){
@@ -58,8 +59,9 @@ function snapshot(){
     total+=src.length;images.push({src,w,h})
    }catch{missing=true}
   }
-  return {text,stamp,images,missing,review}
- }).filter(r=>r.text||r.images.length||r.missing)
+  const voice=!!el.querySelector('audio,[data-icon="audio-play"],[data-icon="ptt-play"],[data-testid="audio-play"]')
+  return {text,stamp,images,missing,review,voice,fallback}
+ }).filter(r=>r.text||r.images.length||r.missing||r.voice)
  return {title,rows,code:rows.length?'OK':([...unique.values()].some(Boolean)?'WA3':'WA5'),count:unique.size}
 }
 function displayBatch(data,id){
@@ -69,6 +71,11 @@ function displayBatch(data,id){
  say((count?'مراجعة المرسل مطلوبة في '+count+' رسالة. اضغط «من العميل» فقط للأجزاء اللي اتأكدت منها. ':'')+'عدد الرسائل المتاحة '+data.rows.length+' • الشات «'+data.title+'» • الطلب '+id+' • راجع الهوية واختر رسائل الطلب فقط. الصور المعروضة قد تكون مصغّرة.')
  batch.rows.forEach((r,i)=>{
  if(r.index===undefined)return
+ if(r.voiceOnly){
+  const info=document.createElement('p')
+  info.textContent='رسالة '+(r.index+1)+' • تسجيل صوتي — اسمعه في واتساب قبل اعتماد الطلب. لم يتم تفريغه.'
+  $('list').append(info);return
+ }
  const line=document.createElement('div'),box=document.createElement('input')
  line.style='display:block;border-bottom:1px solid #ccd;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere'
  box.type='checkbox';box.value=i;r.box=box
@@ -151,6 +158,7 @@ $('read').onclick=async()=>{
  if(!verified?.trim())return say('لم يتم الاستيراد. راجع الشات أولًا.')
  data.title=verified.trim()+' (تسمية يدوية)'
  }
+ data.rows=data.rows.map(cleanSnapshotRow)
  displayBatch(data,id)
  }catch{resetBatch();say('WA7 — تعذر تنفيذ القراءة. راجع الصلاحية أو استخدم الاختيار اليدوي.')}
  finally{busy=false}

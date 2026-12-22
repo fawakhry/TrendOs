@@ -64,19 +64,26 @@ function reviewExtras(out,items,current,scope,assigned,redraw){
  const left=[...scope].filter(id=>!assigned.has(id)&&!current.rows[id-1].used)
  if(!left.length)return
  const panel=document.createElement('article')
+ const primary=left.filter(id=>{const r=current.rows[id-1];return r.images.length||r.missing})
+ const secondary=left.filter(id=>!primary.includes(id))
+ const more=document.createElement('details')
+ const voiceCount=secondary.filter(id=>current.rows[id-1].voiceOnly).length
+ line(more,'summary','رسائل أخرى ومتابعة ('+secondary.length+')'+(voiceCount?' • منها '+voiceCount+' صوتية لم تُفرّغ':''))
+
  panel.style='border:2px solid #ca8a04;background:#fffbeb'
  line(panel,'strong','راجع الأجزاء غير المربوطة ('+left.length+')')
  line(panel,'p','اختار البند ودور الصورة أو استبعدها من التحليل الحالي. عنصر التصميم محفوظ مع المسودة ولا يدخل شبكة الصور.')
  const count=line(panel,'p','')
  const pending=new Set()
  const update=()=>{count.textContent=pending.size?'صور تحتاج قرار قبل فتح المسودات: '+pending.size:'تمت مراجعة الصور المتاحة'}
- for(const id of left){
+ for(const id of [...primary,...secondary]){
   const r=current.rows[id-1],image=!!r.images.length
-  const row=line(panel,'div','رسالة '+(r.index+1)+(r.review?' • تأكد من المرسل':'')+(r.text?' • '+r.text:'')+(r.missing?' • مرفق ناقص، راجع الأصل في واتساب':''))
+  if(r.voiceOnly){line(more,'p','رسالة '+(r.index+1)+' • تسجيل صوتي، راجعه في واتساب.');continue}
+  const row=line(image||r.missing?panel:more,'div','رسالة '+(r.index+1)+(r.review?' • تأكد من المرسل':'')+(r.text?' • '+r.text:'')+(r.missing?' • مرفق ناقص، راجع الأصل في واتساب':''))
   previewPart(row,r)
   if(image||r.missing)pending.add(id)
   if(r.missing&&!image)line(row,'p','الصورة غير متاحة، استبعد هذا الجزء بعد المراجعة وأضف الملف الأصلي يدويًا.')
-  const suggestion=attachmentHint(r,items,current.rows)
+  const suggestion=image?attachmentHint(r,items,current.rows):null
   if(suggestion)line(row,'p','اقتراح • '+suggestion.item.product+' — '+suggestion.why)
   const choice=document.createElement('select')
   const option=(value,text)=>{const opt=line(choice,'option',text);opt.value=value}
@@ -119,6 +126,7 @@ function reviewExtras(out,items,current,scope,assigned,redraw){
    }
   }
  }
+ if(secondary.length)panel.append(more)
  update();out.append(panel)
  return pending
 }

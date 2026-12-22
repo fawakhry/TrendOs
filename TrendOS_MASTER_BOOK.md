@@ -6762,7 +6762,7 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 <a id="trend-print"></a>
 ## 14. Trend Print — تجهيز بروفة من صف أوردر الطباعة ومحادثة واتساب ويب
 
-**22 ديسمبر 2026، القاهرة • TP-21 • إضافة 0.4.3 ومضيف 0.4.2 • ثبت عرض صور التحليل، مراجعة المرفقات الجديدة اختُبرت بالمحاكاة.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
+**22 ديسمبر 2026، القاهرة • TP-22 • إضافة 0.4.4 ومضيف 0.4.2 • ظهر اقتراح الحروف، ترتيب المرفقات الجديد اختُبر بالمحاكاة.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
 
 ### ما طلبه المالك وما وصل إليه التنفيذ
 
@@ -6825,6 +6825,10 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 ### 14.12 المرفقات المكملة • TP-21
 
 قبل فتح المسودة في 0.4.3 راجع الأجزاء غير المربوطة. تؤكد صورة التنفيذ أو مرجع الشكل أو عنصر التصميم القابل للتنزيل أو الاستبعاد. عنصر التصميم لا يندمج تلقائيًا في البروفة. يُستدل على البصمة من نص الرسالة السابقة عند ذكر الحروف. [السجل](tools/trend-print/JOURNAL.md) و[اختبار الفصل بين الأدوار](tools/trend-print/tests/extras.cjs). تحديث مجلد extension فقط.
+
+### 14.13 فرز عناصر واتساب • TP-22
+
+تعرض الإضافة الصور التي تحتاج قرارًا أولًا، وتطوي الرسائل الأخرى. تنقية أسماء أزرار الصوت لا تعني تفريغ التسجيل. [التسليم](tools/trend-print/JOURNAL.md) و[اختبار التنقية](tools/trend-print/tests/cleanup.cjs).
 
 ### مسار الكود والبيانات
 

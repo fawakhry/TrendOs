@@ -11,7 +11,8 @@ const items=[{product:'تابلوه',textIds:[1],printIds:[2],referenceIds:[],ca
 ctx.present({items},ctx.batch,new Set([1,2,3,4,5,6]))
 const [review,photo,board]=$('proposals').children
 assert.equal(review.children.length,5)
-const [letters,time]=review.children.slice(-2)
+const [letters,more]=review.children.slice(-2)
+const time=more.children[1]
 assert.equal(letters.children[0].src,'letters')
 assert.equal(letters.children.at(-2).value,'1:asset')
 assert.equal(time.children.at(-2).value,'')
