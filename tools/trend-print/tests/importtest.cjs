@@ -5,7 +5,7 @@ function node(){
 }
 const $=id=>elements[id]??=node()
 const img={src:'data:image/png;base64,AAAA',w:600,h:400}
-const rows=[{text:'تابلوه ٥٠×٧٠',images:[img]},{text:'بصمة ٣٠×٤٠',images:[img]},{text:'تم حذف هذه الرسالة',images:[]}]
+const rows=[{review:true,text:'تابلوه ٥٠×٧٠',images:[img]},{text:'بصمة ٣٠×٤٠',images:[img]},{text:'تم حذف هذه الرسالة',images:[]}]
 let boxes=[],tabs=[{id:1}]
 const ctx={$,window:global,document:{createElement:node,createTextNode:t=>t},Option:class{},Image:class{},prompt:(_,v)=>v,confirm:()=>true,chrome:{permissions:{request:async()=>true},tabs:{query:async()=>tabs},scripting:{executeScript:async()=>[{result:{title:'demo',rows}}]}}}
 ctx.window={};ctx.window.top=ctx.window
@@ -19,6 +19,8 @@ function box(value,role){return {value,parentElement:{querySelector:()=>({value:
  $('job').value='900001-01'
  $('notes').value='تابلوه ٥٠×٧٠\nبصمة ٣٠×٤٠';$('manual').onclick();assert.equal($('list').children.length,2);$('cancel').onclick()
  tabs.push({id:2});await $('read').onclick();assert.match($('status').textContent,/واحدة/);tabs.pop();await $('read').onclick()
+ boxes=[box(0),box(1,'print')];$('use').onclick();assert.equal($('items').children.length,0)
+ for(const line of $('list').children.slice(0,2)){const mark=line.children.find(n=>n.type==='button');mark.onclick();mark.onclick();assert.equal(mark.textContent,'من العميل');mark.onclick()}
  boxes=[box(0),box(1,'')]
  $('use').onclick();assert.equal($('items').children.length,0)
  boxes=[box(0),box(1,'print')]

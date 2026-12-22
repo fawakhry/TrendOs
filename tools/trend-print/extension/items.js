@@ -17,7 +17,7 @@ function pieces(rows){
  return rows.flatMap((r,index)=>{
  const hint=classify(r.text)
  if(hint==='محذوفة')return []
- const part={stamp:r.stamp,index,hint,images:[],text:''}
+ const part={review:r.review===true,stamp:r.stamp,index,hint,images:[],text:''}
  return [...(r.text||r.missing?[{...part,text:r.text,missing:r.missing}]:[]),
  ...r.images.map(image=>({...part,images:[image],hint:'صورة • حدّد دورها'}))]
  })

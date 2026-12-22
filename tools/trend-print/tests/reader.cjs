@@ -14,7 +14,10 @@ function message(direction,text){
 nodes=[message('.message-out','outgoing')]
 assert.equal(read().code,'WA4')
 nodes=[message('unknown','unverified')]
-assert.equal(read().code,'WA3')
+assert.equal(read().rows[0].review,true)
+nodes=[message('unknown','')];assert.equal(read().code,'WA3')
+const fallback=message('unknown','');fallback.matches=()=>true;fallback.getAttribute=()=>null;fallback.innerText='caption';nodes=[fallback];assert.equal(read().rows[0].text,'caption')
+const outgoing=message('unknown','sent');outgoing.querySelector=q=>q.includes('msg-check')?{}:null;nodes=[outgoing];assert.equal(read().code,'WA4')
 nodes=[message('.message-in','')]
 assert.equal(read().code,'WA5')
 nodes=[message('.message-in','first')]

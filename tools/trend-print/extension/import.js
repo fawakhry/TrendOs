@@ -8,22 +8,30 @@ function snapshot(){
  const title=(header?.querySelector('[data-testid="conversation-info-header-chat-title"],span[title]')?.getAttribute('title')||header?.innerText||header?.textContent||'').trim().split('\n')[0].slice(0,120)
  const nodes=Array.from(main.querySelectorAll('.message-in,.message-out,[data-id^="false_"],[data-id^="true_"],[data-testid="msg-container"],[data-pre-plain-text]'))
  if(!nodes.length)return empty('WA2')
- const unique=new Set()
- let unknown=0,out=0
+ const unique=new Map()
+ let out=0
  for(const node of nodes){
+  if(node.closest('header,footer,[data-testid="quoted-message"],[data-testid="chat-list"]'))continue
   const el=node.closest('.message-in,.message-out')||node.closest('[data-id^="false_"],[data-id^="true_"]')||node.closest('[data-testid="msg-container"]')||node
   if(el.closest('header,footer,[data-testid="quoted-message"],[data-testid="chat-list"]'))continue
-  if(el.closest('.message-out,[data-id^="true_"]')||el.querySelector('.message-out')){out++;continue}
-  if(!el.closest('.message-in,[data-id^="false_"]')&&!el.querySelector('.message-in')){unknown++;continue}
-  unique.add(el.querySelector('.message-in')||el)
+  if(el.closest('.message-out,[data-id^="true_"]')||el.querySelector('.message-out,[data-icon="msg-check"],[data-icon="msg-dblcheck"],[data-icon="msg-time"]')){out++;continue}
+  const incoming=el.closest('.message-in,[data-id^="false_"]')||el.querySelector('.message-in')
+  unique.set(el.querySelector('.message-in')||el,!incoming)
  }
- if(!unique.size)return empty(unknown?'WA3':out?'WA4':'WA2')
+ if(!unique.size)return empty(out?'WA4':'WA2')
  const sel='.selectable-text,[data-testid="msg-text"],[data-testid="selectable-text"],[data-pre-plain-text] [dir="auto"]'
  let total=0
- const rows=[...unique].slice(-35).map(el=>{
+ const rows=[...unique].slice(-35).map(([el,review])=>{
   const candidates=Array.from(el.querySelectorAll(sel)).filter(t=>!t.closest('header,footer,[data-testid="quoted-message"],[data-testid="msg-meta"]'))
-  const text=candidates.filter(t=>!candidates.some(other=>other!==t&&other.contains(t))).map(t=>(t.innerText||t.textContent||'').trim()).filter(Boolean).join('\n').slice(0,2500)
-  const stamp=el.querySelector('[data-pre-plain-text]')?.getAttribute('data-pre-plain-text')?.slice(0,100)||''
+  let text=candidates.filter(t=>!candidates.some(other=>other!==t&&other.contains(t))).map(t=>(t.innerText||t.textContent||'').trim()).filter(Boolean).join('\n').slice(0,2500)
+  if(!text){
+   const body=el.matches?.('[data-pre-plain-text]')?el:el.querySelector('[data-pre-plain-text]')||(el.matches?.('[data-testid="msg-container"]')?el:null)
+   if(body&&!body.querySelector('[data-testid="quoted-message"]')){
+    text=(body.innerText||body.textContent||'').trim().slice(0,2500)
+    if(text)review=true
+   }
+  }
+  const stamp=(el.matches?.('[data-pre-plain-text]')?el:el.querySelector('[data-pre-plain-text]'))?.getAttribute('data-pre-plain-text')?.slice(0,100)||''
   const images=[]
   let missing=false
   for(const img of el.querySelectorAll('img')){
@@ -39,14 +47,15 @@ function snapshot(){
     total+=src.length;images.push({src,w,h})
    }catch{missing=true}
   }
-  return {text,stamp,images,missing}
+  return {text,stamp,images,missing,review}
  }).filter(r=>r.text||r.images.length||r.missing)
- return {title,rows,code:rows.length?'OK':'WA5',count:unique.size}
+ return {title,rows,code:rows.length?'OK':([...unique.values()].some(Boolean)?'WA3':'WA5'),count:unique.size}
 }
 function displayBatch(data,id){
  batch={title:data.title,rows:pieces(data.rows)};linked=id
  if(!batch.rows.length){resetBatch();return say('WA6 — لا توجد أجزاء متاحة بعد استبعاد المحذوف.')}
- say('عدد الرسائل المتاحة '+data.rows.length+' • الشات «'+data.title+'» • الطلب '+id+' • راجع الهوية واختر رسائل الطلب فقط. الصور المعروضة قد تكون مصغّرة.')
+ const count=data.rows.filter(r=>r.review).length
+ say((count?'مراجعة المرسل مطلوبة في '+count+' رسالة. اضغط «من العميل» فقط للأجزاء اللي اتأكدت منها. ':'')+'عدد الرسائل المتاحة '+data.rows.length+' • الشات «'+data.title+'» • الطلب '+id+' • راجع الهوية واختر رسائل الطلب فقط. الصور المعروضة قد تكون مصغّرة.')
  batch.rows.forEach((r,i)=>{
  if(r.index===undefined)return
  const line=document.createElement('div'),box=document.createElement('input')
@@ -54,6 +63,22 @@ function displayBatch(data,id){
  box.type='checkbox';box.value=i
  box.setAttribute('aria-label','تحديد جزء من الرسالة '+(r.index+1))
  line.append(document.createTextNode('رسالة '+(r.index+1)+' | '+r.hint+' '))
+ if(r.review){
+  line.style.backgroundColor='#fff4ce'
+  const mark=document.createElement('button')
+  mark.type='button';mark.textContent='من العميل';mark.setAttribute('aria-pressed','false')
+  box.disabled=true
+  mark.onclick=()=>{
+   if(r.used)return
+   r.confirmed=!r.confirmed
+   box.checked=r.confirmed
+   mark.setAttribute('aria-pressed',String(r.confirmed))
+   mark.textContent=r.confirmed?'✓ من العميل • إلغاء':'من العميل'
+   line.style.backgroundColor=r.confirmed?'#d7f7ea':'#fff4ce'
+  }
+  r.mark=mark
+  line.append(document.createTextNode('المرسل غير مؤكد '),mark)
+ }
  if(r.images.length){
  const role=document.createElement('select')
  role.add(new Option('اختار دور الصورة',''))
@@ -104,7 +129,7 @@ $('read').onclick=async()=>{
  const data=result?.result
  if(!data?.rows?.length){
  const code=data?.code||'WA0'
- const reasons={WA0:'لم تصل نتيجة من واتساب',WA1:'تعذر تحديد لوحة المحادثة',WA2:'لم يظهر هيكل الرسائل في لوحة المحادثة',WA3:'تعذر تحديد الوارد من الصادر بأمان',WA4:'ظهرت رسائل صادرة فقط',WA5:'ظهر الوارد دون نص أو صور قابلة للقراءة'}
+ const reasons={WA0:'لم تصل نتيجة من واتساب',WA1:'تعذر تحديد لوحة المحادثة',WA2:'لم يظهر هيكل الرسائل في لوحة المحادثة',WA3:'ظهرت عناصر غير محددة المرسل دون محتوى مقروء',WA4:'ظهرت رسائل صادرة فقط',WA5:'ظهر الوارد دون نص أو صور قابلة للقراءة'}
  return say(code+' — '+reasons[code]+'. اعرض رسائل الطلب في واتساب وأعد المحاولة أو الصق النص واضغط تقسيم النص الملصوق.')
  }
  if(id!==$('job').value)return say('اتغير رقم الطلب، أعد الاستيراد')
@@ -121,6 +146,7 @@ $('use').onclick=()=>{
  if(!batch||linked!==$('job').value){resetBatch();return say('أعد ربط الطلب بالشات')}
  const boxes=Array.from($('list').querySelectorAll('input:checked'))
  const chosen=boxes.map(b=>batch.rows[Number(b.value)])
+ if(chosen.some(r=>r.used||(r.review&&!r.confirmed)))return say('راجع المرسل واختر أجزاء غير مستخدمة.')
  if(!boxes.length)return say('حدد تعليمات وصور بند واحد من الشات.')
  const imgs=[],refs=[]
  for(const box of boxes){
@@ -164,6 +190,7 @@ $('use').onclick=()=>{
  $('items').append(detail)
  $('job').readOnly=true
  $('single').hidden=true;$('read').disabled=true;$('manual').disabled=true;$('cancel').hidden=true
+ chosen.forEach(r=>{r.used=true;if(r.mark){r.mark.disabled=true;r.mark.textContent='تم الربط'}})
  boxes.forEach(box=>{box.checked=false;box.disabled=true;box.parentElement.append(document.createTextNode(' ← '+key))})
  say('تم إنشاء '+key+' • حدد رسائل البند التالي. المرجع لا يدخل الطباعة. راجع أي تعليمات ناقصة.')
 }
