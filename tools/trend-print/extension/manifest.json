@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Trend Print • مطبعجي",
+  "version": "0.2.1",
+  "permissions": [
+    "downloads",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "فتح المصمم"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://trendos-ui.trendmall-contact.workers.dev/*"
+      ],
+      "js": [
+        "orders.js"
+      ]
+    }
+  ],
+  "optional_host_permissions": [
+    "https://web.whatsapp.com/*"
+  ]
+}

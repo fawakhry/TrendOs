@@ -1,0 +1,46 @@
+const $=id=>document.getElementById(id),c=document.querySelector('canvas'),g=c.getContext('2d')
+const sizes=['21x9','20x9','4x6','7x10','10x15','15x21','20x30','30x40','40x50','50x60','50x70','60x90']
+sizes.forEach(s=>$('size').add(new Option(s,s)))
+$('job').value=location.hash.slice(1)
+let ver,seq=0
+function clear(){seq++;c.hidden=true;$('info').textContent='';$('ok').checked=false;for(let k of ['copy','proof','reply','ok','save'])$(k).disabled=true}
+document.querySelectorAll('input:not(#ok),select,textarea').forEach(a=>a.oninput=clear)
+$('guess').onclick=()=>{
+clear();let t=$('notes').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,'')
+t=t.replace(/في/g,'×');let s=sizes.filter(x=>new RegExp('(^|\\D)'+x.replace('x','[xX×*ف]')+'(?!\\d)').test(t))
+if(s.length===1){$('size').value=s[0];$('info').textContent='راجع المقاس المقترح قبل إنشاء البروفة'}else $('info').textContent='حدد المقاس يدويًا'
+}
+$('render').onclick=async()=>{
+clear();const run=seq,f=[...$('pics').files],n=f.length
+if(!/^\d{1,12}(-\d+)?$/.test($('job').value)||!n||n>9)return alert('راجع رقم الأوردر وعدد الصور')
+let [w,h]=$('size').value.split('x').map(x=>Math.round(x*300/2.54))
+c.width=w;c.height=h;g.fillStyle='white';g.fillRect(0,0,w,h)
+let label=$('caption').value.trim(),area=label?h*.84:h,cols=Math.min(n,Math.ceil(Math.sqrt(n*w/area))),rows=Math.ceil(n/cols),low=false
+try{
+for(let i=0;i<n;i++){
+let b=await createImageBitmap(f[i]);if(run!==seq){b.close();return}
+let row=Math.floor(i/cols),cw=w/Math.min(cols,n-row*cols),ch=area/rows,k=Math.min(cw/b.width,ch/b.height),bw=k*b.width,bh=k*b.height
+low ||= k>1.5
+g.drawImage(b,w-(i%cols+.5)*cw-bw/2,(row+.5)*ch-bh/2,bw,bh);b.close()
+}
+if(label){g.fillStyle='#131313';g.textAlign='center';g.textBaseline='middle';g.font='bold '+Math.floor(Math.min(h*.08,w*.08))+'px Arial';g.fillText(label,w/2,h*.92,w*.92)}
+ver=$('job').value+'_'+$('size').value+'_'+Date.now()
+$('info').textContent=ver+' • '+w+' × '+h+(low?' • تنبيه، دقة صورة أو أكثر أقل من 200 نقطة بالبوصة':'')
+c.hidden=false;for(let k of ['copy','proof','reply','ok'])$(k).disabled=false
+}catch{alert('تعذر قراءة إحدى الصور، جرب JPG')}
+}
+$('reply').onclick=()=>navigator.clipboard.writeText('دي بروفة طلبك رقم '+ver+' ❤️ راجع الصور والكتابة والمقاس ورد على البروفة دي بكلمة اعتمد أو اكتب التعديل المطلوب.')
+$('ok').onchange=()=>$('save').disabled=!$('ok').checked
+function download(canvas,path){
+let name='TrendPrint/'+path+'/'+ver+'.jpg'
+canvas.toBlob(async blob=>{
+if(!blob)return alert('تعذر تصدير الصورة')
+let a=new Uint8Array(await blob.arrayBuffer())
+if(String.fromCharCode(...a.slice(6,10))==='JFIF')a.set([1,1,44,1,44],13)
+else return alert('تعذر تثبيت دقة الملف')
+let url=URL.createObjectURL(new Blob([a],{type:'image/jpeg'}))
+try{await chrome.downloads.download({url,filename:name})}catch{alert('تعذر التنزيل')}finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
+},'image/jpeg',.98)}
+function preview(){let p=document.createElement('canvas'),k=Math.min(1,1200/Math.max(c.width,c.height));p.width=c.width*k;p.height=c.height*k;p.getContext('2d').drawImage(c,0,0,p.width,p.height);return p}
+$('proof').onclick=()=>download(preview(),'Proofs')
+$('save').onclick=()=>{if($('ok').checked){download(c,'Ready/'+$('size').value);$('save').disabled=true}}

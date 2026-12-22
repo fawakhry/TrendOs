@@ -1,0 +1,206 @@
+diff -ruN TrendPrint_02/README.txt Trend/README.txt
+--- TrendPrint_02/README.txt	2026-12-22 01:55:38.784977289 +0000
++++ Trend/README.txt	2026-12-22 01:50:31.088101347 +0000
+@@ -1,11 +1,8 @@
+-Trend Print 0.2
+-فك الضغط. لاستبدال النسخة القديمة انسخ كل محتويات مجلد TrendPrint_02 داخل مجلد Trend المثبت مع استبدال الملفات. افتح chrome://extensions واضغط إعادة تحميل الإضافة ثم حدث صفحة المنصة وأغلق أي مصمم قديم بعد حفظ العمل. للتثبيت الجديد اختر Developer mode ثم Load unpacked وحدد المجلد الذي به manifest.json. لا تشغل نسختين معًا.
+-١. اختر تجهيز التصميم من صف الأوردر وراجع رقم البند أو افتح المصمم من أيقونة الإضافة وأدخل الرقم.
+-٢. افتح محادثة العميل في تاب واحدة على web.whatsapp.com في نفس النافذة وحمّل الصور المطلوبة. اضغط عرض رسائل الشات المفتوح في المصمم وامنح إذن واتساب عند طلبه.
+-٣. راجع الاسم والرقم بنفسك. اختر فقط الرسائل والصور المتعلقة بهذا البند. الاستيراد يستبدل المدخلات السابقة. راجع المقاس المقترح وأدخل عبارة الطباعة يدويًا.
+-٤. أنشئ البروفة ثم انسخها والصقها في المحادثة الصحيحة وأرسلها بنفسك. احتفظ بالتبويب مفتوحا. تأكد من موافقة العميل على آخر نسخة ثم ضع علامة الاعتماد واحفظ ملف الطباعة. أي تعديل يلغي الاعتماد.
++Trend Print 0.1
++فك الضغط ثم افتح chrome://extensions وشغل Developer mode واختر Load unpacked وحدد مجلد Trend.
++حدّث صفحة ترند أو إس، واختر تجهيز التصميم بجانب فتح واتساب. راجع رقم البند. يمكن فتح المصمم مستقلا من أيقونة الإضافة.
++نزّل صور العميل بنفسك واختر الملفات في المصمم. الصق الطلب لاستخراج مقاس مدعوم أو حدد المقاس يدويًا. اكتب العبارة المطلوبة فقط في خانة الطباعة.
++نزّل البروفة وأرسلها بنفسك مع رسالة التأكيد في شات العميل الصحيح. اترك التبويب مفتوحًا حتى اعتماد النسخة. بعد الموافقة علّم مربع الاعتماد واحفظ الملف.
+ Downloads/TrendPrint/Proofs
+ Downloads/TrendPrint/Ready
+-الحدود
+-تعرض الإضافة حتى ٣٥ رسالة واردة محملة من الشات المفتوح وقت الطلب فقط. لا تتحقق تلقائيًا من صاحب الرقم. لا ترسل أي بيانات لخادم ولا تتابع الرسائل في الخلفية. لا تنفذ طباعة آلية. الإذن الاختياري يظل متاحًا حتى إلغائه من صفحة الإضافات.
+-تُقرأ الصور الظاهرة فقط وقد تكون معاينات مصغرة أو ملصقات. راجعها واستبدلها بملفات أصلية قبل الطباعة عند الحاجة. حد النقل التقريبي ١٠ ميجابايت إجمالا بعد تحويل الصور إلى PNG. لا تشمل المرفقات كملفات ولا الفويسات. عند تغير واجهة واتساب أو تعذر الاستيراد استخدم اختيار الملفات اليدوي. لا تُطبع ملاحظات المحادثة. الصور توضع كاملة على خلفية بيضاء وقد تظهر هوامش. اختبر أولًا ببيانات تجريبية.
++هذا نموذج محلي لا يقرأ محادثاتك ولا يرسل ولا يطبع ولا يغير حالة المنصة. لا يحفظ مسودة عند غلق التبويب. قد تظهر هوامش بيضاء. راجع الجودة والترتيب والحجم قبل الطباعة. لا تربط مجلد التنزيل بطابعة تلقائية.
+diff -ruN TrendPrint_02/import.js Trend/import.js
+--- TrendPrint_02/import.js	2026-12-22 01:55:07.055960688 +0000
++++ Trend/import.js	1970-01-01 00:00:00.000000000 +0000
+@@ -1,93 +0,0 @@
+-// Runs in an isolated world only when the operator requests a snapshot.
+-function snapshot(){
+- if(location.origin!=='https://web.whatsapp.com')return null
+- const main=document.querySelector('#main')
+- if(!main)return null
+- const header=main.querySelector('header')
+- const title=header?.querySelector('span[title]')?.title||header?.innerText?.split('\n')[0]
+- if(!title)return null
+- let total=0
+- const rows=Array.from(main.querySelectorAll('.message-in')).slice(-35).map(el=>{
+-  const text=Array.from(el.querySelectorAll('span.selectable-text')).filter(t=>!t.parentElement.closest('span.selectable-text')).map(t=>t.innerText).join('\n').slice(0,2500)
+-  const stamp=el.querySelector('[data-pre-plain-text]')?.getAttribute('data-pre-plain-text')?.slice(0,100)||''
+-  const images=[]
+-  let missing=false
+-  for(const img of el.querySelectorAll('img')){
+-   let w=img.naturalWidth,h=img.naturalHeight
+-   if(Math.max(w,h)<120||img.closest('button')?.getAttribute('aria-label')==='emoji')continue
+-   if(w*h>16000000||total>=14000000){missing=true;continue}
+-   try{
+-    let cv=document.createElement('canvas');cv.width=w;cv.height=h
+-    cv.getContext('2d').drawImage(img,0,0)
+-    const src=cv.toDataURL('image/png')
+-    if(!src.startsWith('data:image/png;base64,')||total+src.length>14000000){missing=true;continue}
+-    total+=src.length;images.push({src,w,h})
+-   }catch{missing=true}
+-  }
+-  return {text,stamp,images,missing}
+- }).filter(r=>r.text||r.images.length||r.missing)
+- return {title,rows}
+-}
+-let batch,linked='',busy=false
+-function resetBatch(){
+- batch=null;linked='';$('list').replaceChildren();$('use').hidden=$('cancel').hidden=true
+-}
+-function say(s){$('status').textContent=s}
+-$('cancel').onclick=()=>{resetBatch();say('تم إلغاء الاختيار')}
+-$('read').onclick=async()=>{
+- if(busy)return
+- resetBatch()
+- const id=$('job').value
+- if(!/^\d{1,12}(-\d+)?$/.test(id))return say('اكتب رقم الأوردر والبند أولاً')
+- busy=true
+- try{
+- const url='https://web.whatsapp.com/*'
+- if(!await chrome.permissions.request({origins:[url]}))return say('لم تمنح صلاحية واتساب. يمكنك اختيار الصور يدويًا.')
+- const tabs=await chrome.tabs.query({url,currentWindow:true})
+- if(tabs.length!==1)return say('افتح تاب واتساب ويب واحدة في نفس نافذة كروم ثم أعد المحاولة.')
+- const [result]=await chrome.scripting.executeScript({target:{tabId:tabs[0].id},func:snapshot})
+- const data=result?.result
+- if(!data?.rows.length)return say('لم تظهر رسائل واردة. افتح المحادثة وحمّل الصور أو استخدم الاختيار اليدوي.')
+- if(id!==$('job').value)return say('اتغير رقم الطلب، أعد الاستيراد')
+- batch=data;linked=id
+- say('الشات «'+data.title+'» • الطلب '+id+' • راجع الهوية واختر رسائل الطلب فقط. الصور المعروضة قد تكون مصغّرة.')
+- data.rows.forEach((r,i)=>{
+- const line=document.createElement('label'),box=document.createElement('input')
+- line.style='display:block;border-bottom:1px solid #ccd;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere'
+- box.type='checkbox';box.value=i
+- line.append(box,document.createTextNode(r.stamp+' '+r.text+(r.missing?' [صورة لم تُنقل، اختر الأصل يدويًا]':'')))
+- for(const image of r.images){
+- let thumb=new Image();thumb.src=image.src;thumb.style='max-width:120px;max-height:90px;vertical-align:middle'
+- line.append(thumb,document.createTextNode(' '+image.w+' × '+image.h+' '))
+- }
+- $('list').append(line)
+- })
+- $('use').hidden=$('cancel').hidden=false
+- $('list').scrollTop=$('list').scrollHeight
+- }catch{resetBatch();say('تعذر الوصول للشات. راجع الصلاحية أو استخدم الاختيار اليدوي.')}
+- finally{busy=false}
+-}
+-$('use').onclick=()=>{
+- if(!batch||linked!==$('job').value){resetBatch();return say('أعد ربط الطلب بالشات')}
+- const chosen=Array.from($('list').querySelectorAll('input:checked'),b=>batch.rows[Number(b.value)])
+- const imgs=chosen.flatMap(r=>r.images)
+- if(!chosen.length||imgs.length>9||chosen.some(r=>r.missing))return say('اختر رسائل كاملة بحد أقصى ٩ صور. للصور غير المتاحة استخدم الأصل يدويًا.')
+- if(!confirm('هل تأكدت أن شات «'+batch.title+'» يخص الطلب '+linked+'؟ سيتم استبدال النص والصور السابقة ومسح العبارة.'))return
+- let dt=new DataTransfer()
+- imgs.forEach(({src},i)=>{
+- let bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0))
+- dt.items.add(new File([bytes],'photo-'+i+'.png',{type:'image/png'}))
+- })
+- clear();$('pics').files=dt.files;$('caption').value='';$('notes').value=chosen.map(r=>r.text).join('\n')
+- $('guess').click();resetBatch();say('تم نقل '+imgs.length+' صورة. راجع المقاس واكتب العبارة المطلوبة ثم أنشئ البروفة.')
+-}
+-$('job').addEventListener('input',()=>{
+- resetBatch();$('pics').value='';$('notes').value='';$('caption').value='';say('تم تفريغ بيانات الطلب السابق')
+-})
+-$('copy').onclick=async()=>{
+- try{
+- let blob=new Promise((resolve,reject)=>preview().toBlob(b=>b?resolve(b):reject(),'image/png'))
+- await navigator.clipboard.write([new ClipboardItem({'image/png':blob})])
+- say('تم النسخ. راجع الشات والصق البروفة بـ Ctrl+V.')
+- }catch{say('تعذر نسخ الصورة، استخدم تنزيل البروفة')}
+-}
+diff -ruN TrendPrint_02/manifest.json Trend/manifest.json
+--- TrendPrint_02/manifest.json	2026-12-22 01:55:07.036573674 +0000
++++ Trend/manifest.json	2026-12-22 01:50:02.032757385 +0000
+@@ -1,28 +1 @@
+-{
+-  "manifest_version": 3,
+-  "name": "Trend Print • مطبعجي",
+-  "version": "0.2.0",
+-  "permissions": [
+-    "downloads",
+-    "scripting"
+-  ],
+-  "action": {
+-    "default_title": "فتح المصمم"
+-  },
+-  "background": {
+-    "service_worker": "worker.js"
+-  },
+-  "content_scripts": [
+-    {
+-      "matches": [
+-        "https://trendos-ui.trendmall-contact.workers.dev/*"
+-      ],
+-      "js": [
+-        "orders.js"
+-      ]
+-    }
+-  ],
+-  "optional_host_permissions": [
+-    "https://web.whatsapp.com/*"
+-  ]
+-}
+\ No newline at end of file
++{"manifest_version":3,"name":"Trend Print • مطبعجي","version":"0.1.0","permissions":["downloads"],"action":{"default_title":"فتح المصمم"},"background":{"service_worker":"worker.js"},"content_scripts":[{"matches":["https://trendos-ui.trendmall-contact.workers.dev/*"],"js":["orders.js"]}]}
+diff -ruN TrendPrint_02/print.html Trend/print.html
+--- TrendPrint_02/print.html	2026-12-22 01:55:07.052817118 +0000
++++ Trend/print.html	2026-12-22 01:50:02.036863971 +0000
+@@ -2,7 +2,6 @@
+ <style>body{background:#edf4f2;color:#143b37;font:17px/1.7 Arial;margin:4% auto;width:min(92%,850px)}main{background:white;border-radius:20px;padding:25px}input,select,button,textarea{padding:10px;margin:6px;border:1px solid #b9d6d3;border-radius:9px;font:inherit;max-width:90%}button{background:#00675c;color:white;cursor:pointer}canvas{width:100%;max-height:410px;object-fit:contain;background:#dee7e6}button:disabled{opacity:.4}textarea{width:90%}</style>
+ <h2>Trend Print　 /　 تجهيز بروفة محلية</h2><main>
+ رقم الأوردر والبند <input id="job" placeholder="900001-01" dir="ltr"><br>
+-<section><button id="read">عرض رسائل الشات المفتوح</button><small> افتح شات العميل في تاب واتساب ويب واحدة. الاستيراد محلي.</small><div id="status" role="status"></div><div id="list" style="max-height:330px;overflow:auto"></div><button id="use" hidden>استيراد المحدد</button><button id="cancel" hidden>إلغاء</button></section>
+ <textarea id="notes" placeholder="الصق طلب العميل هنا لاقتراح المقاس"></textarea><button id="guess">تحديد المقاس من النص</button><br>
+ العرض × الارتفاع بالسم <select id="size" dir="ltr"></select>
+ <p>اختر من صورة إلى ٩ صور بالترتيب. الصور كاملة على خلفية بيضاء، من اليمين لليسار.</p>
+@@ -10,6 +9,6 @@
+ <input id="caption" placeholder="العبارة المطبوعة فقط، اختياري" size="42">
+ <button id="render">إنشاء البروفة</button><p id="info"></p>
+ <canvas hidden></canvas><br>
+-<button disabled id="copy">نسخ صورة البروفة</button><button disabled id="proof">تنزيل البروفة للواتساب</button><button disabled id="reply">نسخ رسالة التأكيد</button><br>
++<button disabled id="proof">تنزيل البروفة للواتساب</button><button disabled id="reply">نسخ رسالة التأكيد</button><br>
+ <label><input type="checkbox" disabled id="ok">راجعت رقم العميل والمقاس وجودة الصور والعميل اعتمد النسخة المعروضة</label>
+-<button disabled id="save">حفظ ملف الطباعة</button></main><script src="print.js"></script><script src="import.js"></script></html>
++<button disabled id="save">حفظ ملف الطباعة</button></main><script src="print.js"></script></html>
+diff -ruN TrendPrint_02/print.js Trend/print.js
+--- TrendPrint_02/print.js	2026-12-22 01:55:38.783425373 +0000
++++ Trend/print.js	2026-12-22 01:50:02.038646376 +0000
+@@ -3,11 +3,11 @@
+ sizes.forEach(s=>$('size').add(new Option(s,s)))
+ $('job').value=location.hash.slice(1)
+ let ver,seq=0
+-function clear(){seq++;c.hidden=true;$('info').textContent='';$('ok').checked=false;for(let k of ['copy','proof','reply','ok','save'])$(k).disabled=true}
++function clear(){seq++;c.hidden=true;$('info').textContent='';$('ok').checked=false;for(let k of ['proof','reply','ok','save'])$(k).disabled=true}
+ document.querySelectorAll('input:not(#ok),select,textarea').forEach(a=>a.oninput=clear)
+ $('guess').onclick=()=>{
+ clear();let t=$('notes').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g,'')
+-t=t.replace(/في/g,'×');let s=sizes.filter(x=>new RegExp('(^|\\D)'+x.replace('x','[xX×*ف]')+'(?!\\d)').test(t))
++let s=sizes.filter(x=>new RegExp('(^|\\D)'+x.replace('x','[xX×*ف]')+'(?!\\d)').test(t))
+ if(s.length===1){$('size').value=s[0];$('info').textContent='راجع المقاس المقترح قبل إنشاء البروفة'}else $('info').textContent='حدد المقاس يدويًا'
+ }
+ $('render').onclick=async()=>{
+@@ -26,7 +26,7 @@
+ if(label){g.fillStyle='#131313';g.textAlign='center';g.textBaseline='middle';g.font='bold '+Math.floor(Math.min(h*.08,w*.08))+'px Arial';g.fillText(label,w/2,h*.92,w*.92)}
+ ver=$('job').value+'_'+$('size').value+'_'+Date.now()
+ $('info').textContent=ver+' • '+w+' × '+h+(low?' • تنبيه، دقة صورة أو أكثر أقل من 200 نقطة بالبوصة':'')
+-c.hidden=false;for(let k of ['copy','proof','reply','ok'])$(k).disabled=false
++c.hidden=false;for(let k of ['proof','reply','ok'])$(k).disabled=false
+ }catch{alert('تعذر قراءة إحدى الصور، جرب JPG')}
+ }
+ $('reply').onclick=()=>navigator.clipboard.writeText('دي بروفة طلبك رقم '+ver+' ❤️ راجع الصور والكتابة والمقاس ورد على البروفة دي بكلمة اعتمد أو اكتب التعديل المطلوب.')
+@@ -41,6 +41,5 @@
+ let url=URL.createObjectURL(new Blob([a],{type:'image/jpeg'}))
+ try{await chrome.downloads.download({url,filename:name})}catch{alert('تعذر التنزيل')}finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
+ },'image/jpeg',.98)}
+-function preview(){let p=document.createElement('canvas'),k=Math.min(1,1200/Math.max(c.width,c.height));p.width=c.width*k;p.height=c.height*k;p.getContext('2d').drawImage(c,0,0,p.width,p.height);return p}
+-$('proof').onclick=()=>download(preview(),'Proofs')
++$('proof').onclick=()=>{let p=document.createElement('canvas'),k=Math.min(1,1200/Math.max(c.width,c.height));p.width=c.width*k;p.height=c.height*k;p.getContext('2d').drawImage(c,0,0,p.width,p.height);download(p,'Proofs')}
+ $('save').onclick=()=>{if($('ok').checked){download(c,'Ready/'+$('size').value);$('save').disabled=true}}
