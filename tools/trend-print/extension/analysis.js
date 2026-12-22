@@ -114,6 +114,7 @@ function reviewExtras(out,items,current,scope,assigned,redraw){
    }
    const [idx,role]=choice.value.split(':'),item=items[Number(idx)]
    if(!item||item.done)return say('اختار بندًا لم يتم فتحه بعد.')
+   if(role==='asset'&&item.assetIds.length)return say('فيه رسم مرتبط بالفعل. راجع الرسم داخل البند.')
    if(role==='print'&&item.printIds.length>=9)return say('الحد ٩ صور للطباعة.')
    const field={asset:'assetIds',ref:'referenceIds',print:'printIds',note:'noteIds'}[role]
    item[field].push(id)
@@ -138,10 +139,10 @@ function present(plan,current,allowed,scope=allowed,fast=false){
  if(plan.timing)line(out,'p','الموعد المطلوب • '+plan.timing)
  if(plan.review)line(out,'p','ملاحظات للمراجعة • '+plan.review)
  const assigned=new Set(),cards=new Map()
- const items=plan.items.filter(it=>[...it.textIds,...it.printIds,...it.referenceIds].every(id=>allowed.has(id))).map(it=>({...it,printIds:[...it.printIds],referenceIds:[...it.referenceIds],assetIds:[],noteIds:[]}))
+ const items=plan.items.filter(it=>[...it.textIds,...it.printIds,...it.referenceIds,...(it.assetIds||[])].every(id=>allowed.has(id))).map(it=>({...it,printIds:[...it.printIds],referenceIds:[...it.referenceIds],assetIds:[...(it.assetIds||[])],noteIds:[]}))
  for(const item of items){
   checkArtworkText(item)
-  for(const id of [...item.textIds,...item.printIds,...item.referenceIds])assigned.add(id)
+  for(const id of [...item.textIds,...item.printIds,...item.referenceIds,...item.assetIds])assigned.add(id)
   cards.set(item,document.createElement('article'))
  }
  const pending=reviewExtras(out,items,current,scope,assigned,draw)
@@ -151,12 +152,13 @@ function present(plan,current,allowed,scope=allowed,fast=false){
   const ids=[...item.textIds,...item.printIds,...item.referenceIds,...item.assetIds,...item.noteIds]
   line(card,'strong',item.product+'  •  '+(item.size||'المقاس غير محدد'))
   line(card,'p','العبارة المقترحة • '+(item.caption||'لا توجد عبارة مؤكدة'))
+  if(item.design)line(card,'p',describeDesign(item.design,item.assetIds.length))
   if(item.needsReview)line(card,'strong',' • راجع الربط ثم اضغط إنشاء مسودة بعد المراجعة لهذا البند.').style.color='#a74710'
   if(item.instructions)line(card,'p','التنفيذ • '+item.instructions)
   if(item.missing)line(card,'p','استكمل قبل الطباعة • '+item.missing).style.color='#a74710'
   for(const id of ids){
    const r=current.rows[id-1]
-   const role=item.assetIds.includes(id)?'عنصر تصميم':item.printIds.includes(id)?'طباعة':'مرجع'
+   const role=item.assetIds.includes(id)?'رسم الحروف للبصمة':item.printIds.includes(id)?'طباعة':'مرجع'
    const p=line(card,'div','رسالة '+(r.index+1)+' • '+(r.images.length?role:r.text)+(r.review?' • راجع المرسل':''))
    previewPart(p,r)
   }
@@ -254,7 +256,7 @@ async function runPlan(fast){
   if(!result?.ok)throw Error(result?.error||'bridge')
   present(result.plan,current,new Set(parts.map(p=>p.id)),scope,fast)
   if(fast&&counter)$('items').scrollIntoView?.()
-  feedback.textContent='بنود مقترحة: '+result.plan.items.length+(sendImages?' • راجع أدوار الصور':' • تحليل نصي فقط، راجع المرفقات محليًا.')
+  feedback.textContent=(fast&&!result.plan.items.some(it=>it.design)?'حدث ملف bridge/analyze.cjs لتفعيل التصميم البصري. ':'')+'بنود مقترحة: '+result.plan.items.length+(sendImages?' • راجع أدوار الصور':' • تحليل نصي فقط، راجع المرفقات محليًا.')
  }catch(e){if(batch===current)feedback.textContent=reasons[e.message]||'تعذر التحليل. استخدم الفرز اليدوي.'}
  finally{busy=false;$('analyze').disabled=false}
 }

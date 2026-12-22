@@ -31,8 +31,11 @@ function paintBoard(){
  try{
  g.scale(w/1000,w/1000)
  const H=1000*h/w
- floralFrame(g,H)
- function words(value,x,y,size,width,color='#302923'){
+ const style=typeof boardStyle==='function'?boardStyle():null
+ const inks=style?.inks||['#302923','#a58654','#e5d8d3','#a7a699']
+ if(!style||style.frame==='floral')floralFrame(g,H,inks)
+ else lineFrame(g,H,style)
+ function words(value,x,y,size,width,color=inks[0]){
   if(!value)return
   g.textAlign='center';g.direction='rtl';g.textBaseline='middle';g.fillStyle=color
   g.font='bold '+size+'px "Noto Naskh Arabic","Arabic Typesetting","Traditional Arabic","DejaVu Sans",Arial,serif'
@@ -53,12 +56,13 @@ function paintBoard(){
   g.drawImage(m,W*l,Y*a,sw,sh,500-k*sw/2,.275*H-k*sh/2,k*sw,k*sh)
   g.restore()
  }else words(read('initials'),500,.275,105,350,'#856635')
- words(read('upper'),500,.402,77,595)
- words(read('lower'),500,.49,113,610)
- words('◆',500,.558,21,40,'#a58654')
+ const emphasis=style?.emphasis||'lower'
+ words(read('upper'),500,.402,emphasis==='upper'?99:emphasis==='equal'?89:77,595)
+ words(read('lower'),500,.49,emphasis==='upper'?77:emphasis==='equal'?89:113,610)
+ words('◆',500,.558,21,40,inks[1])
  words(read('dateA'),500,.603,44,700);words(read('dateB'),500,.655,38,700)
  for(const x of [297,703]){
-  g.fillStyle='#ad966e';g.fillRect(x-100,.785*H,200,1.7)
+  g.fillStyle=inks[1];g.fillRect(x-100,.785*H,200,1.7)
   words(x===703?'العريس':'العروسة',x,.813,29,250)
  }
  }finally{g.restore()}
@@ -127,7 +131,7 @@ async function prepareMark(asset){
   message.textContent='تعذر فصل الحروف بثقة. اختر القص اليدوي واضبط النسب من الصورة الأصلية.'
  }
 }
-function floralFrame(g,H){
+function floralFrame(g,H,inks){
  const tau=2*Math.PI
  function stroke(color,width){g.lineWidth=width;g.strokeStyle=color;g.stroke()}
  function leaf(x,y,a,L,W,fill){
@@ -146,7 +150,7 @@ function floralFrame(g,H){
     g.rotate(tau/n);g.beginPath();g.moveTo(-5,2)
     g.bezierCurveTo(-28,-19,-7,-35,2,-29)
     g.bezierCurveTo(18,-33,22,-10,3,3)
-    g.fillStyle=['#fffdfa','#f2eae5','#e5d8d3','#c9b6ae'][k];g.fill();stroke('#82736c',1)
+    g.fillStyle=['#fffdfa','#f2eae5',inks[2],inks[1]][k];g.fill();stroke('#82736c',1)
     g.beginPath();g.moveTo(-11,-19);g.quadraticCurveTo(-6,-28,4,-26);stroke('#ab9a90',.9)
    }
    g.scale(.73,.73);g.rotate(.43)
@@ -159,7 +163,7 @@ function floralFrame(g,H){
    const q=1-p
    return [x*q**3+3*u*q*q*p+3*s*q*p*p+a*p**3,y*q**3+3*v*q*q*p+3*t*q*p*p+b*p**3]
   }
-  g.beginPath();g.moveTo(x,y);g.bezierCurveTo(u,v,s,t,a,b);stroke('#88765f',2)
+  g.beginPath();g.moveTo(x,y);g.bezierCurveTo(u,v,s,t,a,b);stroke(inks[1],2)
   for(let i=0;i<n;i++){
    const p=(i+.3)/n,[X,Y]=at(p),[U,V]=at(p+.01),angle=Math.atan2(V-Y,U-X)
    for(const side of [-1,1]){
@@ -185,7 +189,7 @@ function floralFrame(g,H){
   vine([164,H-171,226,H-27,345,H-99,419,H-85],16,6)
   vine([419,H-85,435,H-175,492,H-153,500,H-151],7,2)
   for(const [x,y,r] of [[167,156,26],[301,94,20],[92,H*.51,36],[128,H*.47,21],[91,H*.56,22],[165,H-170,24],[318,H-91,27],[418,H-84,24]]){
-   for(let j=0;j<9;j++)leaf(x,y,j*tau/9,r*1.8,r*.42,j%2?'#a7a699':'#e3ded3')
+   for(let j=0;j<9;j++)leaf(x,y,j*tau/9,r*1.8,r*.42,j%2?inks[3]:'#e3ded3')
    rose(x,y,r,x)
   }
   g.restore()

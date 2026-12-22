@@ -266,6 +266,7 @@ function createItem(kind,notes,imgs,refs,boxes,chosen,ai,assets=[]){
  const win=doc.defaultView
  const ready=win?.initFingerprint?.(kind,notes,assets)
  if(ready)await ready
+ if(ai?.design&&win?.applyDesign)win.applyDesign(ai.design,assets.length)
  if(batch?.target&&win?.setDestination)win.setDestination(batch.target)
  else if(win)doc.getElementById('sent').textContent='لم نتأكد من هوية الشات تلقائيًا. استخدم نسخ البروفة بعد مراجعة المستلم.'
  const state=()=>{attach.hidden=doc.getElementById('layout')?.value==='board';title.textContent=key+' • '+kind.trim()+' • '+(doc.getElementById('layout')?.value==='board'?'قالب بصمة':input.files.length?input.files.length+' صور طباعة':'⚠ بدون صور طباعة')+' • '+(doc.getElementById('ok').checked?'اعتماد يدوي':doc.querySelector('canvas').hidden?'مسودة':'بروفة للمراجعة')}

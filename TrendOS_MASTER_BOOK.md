@@ -6762,7 +6762,7 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 <a id="trend-print"></a>
 ## 14. Trend Print — تجهيز بروفة من صف أوردر الطباعة ومحادثة واتساب ويب
 
-**22 ديسمبر 2026، القاهرة • TP-26 • تحديث 0.4.8 • إطار ورد متصل وتحديد أصل الحروف.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
+**22 ديسمبر 2026، القاهرة • TP-27 • تحديث 0.4.9 • التصميم من التحليل البصري.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
 
 ### ما طلبه المالك وما وصل إليه التنفيذ
 
@@ -6845,6 +6845,10 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 ### 14.17 قالب البصمة ومصدر الحروف • TP-26
 
 إطار ورد متصل تقريبي واختيار الرسم من الشات أو الجهاز. لا تُستبدل الصورة بنص دون اختيار صريح. [سجل الاختبار](tools/trend-print/JOURNAL.md).
+
+### 14.18 من تحليل واتساب إلى تصميم البروفة • TP-27
+
+تُستخدم نتيجة التحليل البصري نفسها لفصل رسم الحروف عن مرجع البصمة وتحديد الأسماء والإطار والألوان وأماكن الصور. ينفذ المصمم المحلي الخطة مع مراجعة المشغل. اختُبر المسار بمحاكاة الرد وبعرض إطارات تجريبية. [سجل الاختبار والتركيب](tools/trend-print/JOURNAL.md).
 
 ### مسار الكود والبيانات
 

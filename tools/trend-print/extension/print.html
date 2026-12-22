@@ -1,17 +1,23 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>Trend Print</title>
 <style>body{background:#edf4f2;color:#143b37;font:17px/1.7 Arial;margin:4% auto;width:min(92%,850px)}main{background:white;border-radius:20px;padding:25px}input,select,button,textarea{padding:10px;margin:6px;border:1px solid #b9d6d3;border-radius:9px;font:inherit;max-width:90%}button{background:#00675c;color:white;cursor:pointer}canvas{width:100%;max-height:410px;object-fit:contain;background:#dee7e6}button:disabled{opacity:.4}textarea{width:90%}iframe{width:100%;height:780px;border:none}summary{cursor:pointer;font-weight:bold;color:#07584d;padding:12px}details{border:1px solid #b4cec6;border-radius:12px;margin:10px 0}button[disabled]{cursor:default} article,#analysis{margin:12px 0;padding:14px;border:1px solid #bed9d1;border-radius:12px}article{background:#fff;overflow-wrap:anywhere}article div{white-space:pre-wrap;background:#f3f8f7;margin:6px;padding:7px}#analysis{background:#eaf6f2}input[type=number]{width:70px}</style>
-<h2>Trend Print 0.4.8　 /　 تجهيز بروفة محلية</h2><main>
+<h2>Trend Print 0.4.9　 /　 تجهيز بروفة محلية</h2><main>
 رقم الأوردر والبند <input id="job" placeholder="900001-01" dir="ltr"><br>
 <section id="source"><button id="read">عرض رسائل الشات المفتوح</button><small> افتح شات العميل في تاب واتساب ويب واحدة. القراءة محلية. التحليل الاختياري يرسل النطاق المحدد إلى OpenAI.</small><button id="manual">تقسيم النص الملصوق</button><small>الصق الرسائل في خانة الطلب تحت، كل رسالة في سطر. أضف الصور داخل كل بند.</small><div id="status" role="status"></div><div id="list" style="max-height:330px;overflow:auto"></div><button id="use" hidden>إنشاء بند طباعة من المحدد</button><button id="cancel" hidden>إلغاء</button><div hidden id="analysis">
 <h3>تحليل الأوردر</h3>
 اختر نطاق الرسائل من القائمة أعلاه، بما فيها غير المحددة بعلامة صح.<br>
 من <input id="first" type="number" min="1"> إلى <input id="last" type="number" min="1">
 <label><input id="include" type="checkbox">تحليل الصور المصغرة أيضًا (حتى ١٢ صورة)</label>
-<button id="analyze">تحليل الأوردر</button><button id="offline">فرز محلي مجاني</button><button id="fast">حلّل وصمّم البروفات</button><small>التصميم السريع يشمل صور النطاق المصغرة دائمًا. الإرسال بعد مراجعتك.</small>
+<button id="analyze">تحليل الأوردر</button><button id="offline">فرز محلي مجاني</button><button id="fast">حلّل وصمّم من واتساب بالـ AI</button><small>التصميم السريع يشمل صور النطاق المصغرة دائمًا. الإرسال بعد مراجعتك.</small>
 <p id="feedback" role="status"></p><div id="proposals"></div></div></section>
 <div id="items"></div><div id="single"><textarea id="notes" placeholder="الصق طلب العميل هنا لاقتراح المقاس"></textarea><button id="guess">استخراج المقاس والعبارة</button><br>
 العرض × الارتفاع بالسم <select id="size" dir="ltr"></select>
 <select id="layout"><option value="grid">صور وعبارة</option><option value="board">بصمة زفاف</option></select>
+<section hidden id="visual" style="background:#eef9f6;padding:12px;border-radius:12px">
+<strong>توزيع الذكاء الاصطناعي</strong><p id="visualSummary"></p>
+<label><input type="checkbox" id="useDesign" checked>تطبيق التوزيع المقترح</label>
+<div id="customBoard"><select id="frameStyle"><option value="floral">ورد متصل</option><option value="arch">قوس</option><option value="double">إطار مزدوج</option><option value="none">بدون إطار</option></select>
+<select id="palette"><option value="neutral">طبيعي</option><option value="rose">روز</option><option value="sage">زيتي</option><option value="gold">ذهبي</option><option value="navy">كحلي</option></select>
+<select id="emphasis"><option value="upper">تكبير الاسم العلوي</option><option value="lower">تكبير الاسم السفلي</option><option value="equal">الاسمان بنفس الحجم</option></select></div></section>
 <section id="board" hidden><p>راجع الأسماء والتواريخ والحروف. القالب مستقل عن صورة المرجع.</p>
 <input id="upper" placeholder="الاسم العلوي"><input id="lower" placeholder="الاسم الكبير"><input id="initials" placeholder="الحروف">
 <input id="dateA" placeholder="التاريخ الأول"><input id="dateB" placeholder="التاريخ الثاني">
@@ -27,4 +33,4 @@
 <canvas hidden></canvas><br>
 <button id="sendProof" hidden disabled>إرسال البروفة للشات بعد المراجعة</button><div role="status" id="sent"></div><button disabled id="copy">نسخ صورة البروفة</button><button disabled id="proof">تنزيل البروفة للواتساب</button><button disabled id="reply">نسخ رسالة التأكيد</button><br>
 <label><input type="checkbox" disabled id="ok">راجعت رقم العميل والمقاس وجودة الصور والعميل اعتمد النسخة المعروضة</label>
-<button disabled id="save">حفظ ملف الطباعة</button></div></main><script src="items.js"></script><script src="caption.js"></script><script src="fingerprint.js"></script><script src="print.js"></script><script src="import.js"></script><script src="analysis.js"></script><script src="delivery.js"></script></html>
+<button disabled id="save">حفظ ملف الطباعة</button></div></main><script src="items.js"></script><script src="caption.js"></script><script src="fingerprint.js"></script><script src="design.js"></script><script src="print.js"></script><script src="import.js"></script><script src="analysis.js"></script><script src="delivery.js"></script></html>

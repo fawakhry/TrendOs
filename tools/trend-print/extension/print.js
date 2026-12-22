@@ -46,9 +46,10 @@ let label=$('caption').value.trim(),area=label?h*.88:h,cols=Math.min(n,Math.ceil
 try{
 for(let i=0;i<n;i++){
 let b=await createImageBitmap(f[i]);if(run!==seq){b.close();return}
-let row=Math.floor(i/cols),cw=w/Math.min(cols,n-row*cols),ch=area/rows,k=Math.min(cw/b.width,ch/b.height),bw=k*b.width,bh=k*b.height
+const slot=typeof photoSlot==='function'?photoSlot(i,n,w,area):null
+let row=Math.floor(i/cols),cw=slot?.w??w/Math.min(cols,n-row*cols),ch=slot?.h??area/rows,k=Math.min(cw/b.width,ch/b.height),bw=k*b.width,bh=k*b.height
 low ||= k>1.5
-g.drawImage(b,w-(i%cols+.5)*cw-bw/2,(row+.5)*ch-bh/2,bw,bh);b.close()
+g.drawImage(b,(slot?.cx??(w-(i%cols+.5)*cw))-bw/2,(slot?.cy??((row+.5)*ch))-bh/2,bw,bh);b.close()
 }
 if(label&&!paintCaption(g,label,w,h,area))return alert('تعذر تنسيق العبارة. اختصر النص.')
 finishProof(low)
