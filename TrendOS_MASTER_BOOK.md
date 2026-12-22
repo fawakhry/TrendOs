@@ -6762,7 +6762,7 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 <a id="trend-print"></a>
 ## 14. Trend Print — تجهيز بروفة من صف أوردر الطباعة ومحادثة واتساب ويب
 
-**22 ديسمبر 2026، القاهرة • TP-14 • نسخة محلية 0.3.4 • ثبت إنشاء بند وبروفة على الجهاز، اختبار استخراج العبارة الجديد محلي فقط.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
+**22 ديسمبر 2026، القاهرة • TP-15 • نسخة محلية 0.3.4 • ثبت إنشاء بند وبروفة على الجهاز، اختبار استخراج العبارة الجديد محلي فقط.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
 
 ### ما طلبه المالك وما وصل إليه التنفيذ
 
@@ -6791,6 +6791,10 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 ### 14.5 ضم الصور المتأخرة في 0.3.4
 
 ظهور اختيار الصورة في القائمة لا يعني نقلها إلى بطاقة سابقة. عند خلو البطاقة راجع الصور المحددة ثم اضغط «ضم الصور المحددة» في بطاقة البند المستهدف وراجع الرقم والعدد. تضيف attachSelected صور التنفيذ وحدها وتطلب إنشاء بروفة جديدة. لا تتغير ملفات القرص القديمة. اختُبر المسار بالمحاكاة فقط. [التسليم TP-14](tools/trend-print/JOURNAL.md).
+
+### 14.6 تذكير عند إنهاء المسار الأساسي
+
+مراجعة الخطوط العربية والإنجليزية في البروفات قبل الإغلاق. [ترتيب الخطوة المقبلة والتسليم TP-15](tools/trend-print/JOURNAL.md).
 
 ### مسار الكود والبيانات
 
