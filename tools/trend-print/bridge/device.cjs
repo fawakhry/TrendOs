@@ -5,17 +5,30 @@ const priv=path.join(home,'device.dpapi')
 const id=crypto.createHash('sha256').update(Buffer.from(require('../extension/manifest.json').key,'base64')).digest('hex').slice(0,32).replace(/./g,c=>String.fromCharCode(97+parseInt(c,16)))
 const origin='chrome-extension://'+id+'/'
 const name='com.trendmall.print'
-let stage='S01'
+let stage='S01',extra=''
 function decode(text){
  const b64=text.trim()
  if(!b64||b64.length%4||!/^[a-zA-Z0-9+/]+={0,2}$/.test(b64))throw Error('invalid output')
  return Buffer.from(b64,'base64')
 }
 function dpapi(input,op){
- const script='$ErrorActionPreference="Stop"; Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::ReadToEnd()); [Console]::Write([Convert]::ToBase64String([System.Security.Cryptography.ProtectedData]::'+op+'($b,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser)))'
- const result=execFileSync(path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe'),['-NoProfile','-NonInteractive','-Command',script],{input:input.toString('base64'),windowsHide:true,timeout:30000,stdio:['pipe','pipe','ignore']})
- return decode(result.toString('utf8'))
-
+ const script=[
+  '$ErrorActionPreference="Stop"',
+  'try { Add-Type -AssemblyName System.Security } catch { exit 31 }',
+  'try { $s=[Console]::In.ReadToEnd(); $b=[Convert]::FromBase64String($s) } catch { exit 32 }',
+  'try { $r=[System.Security.Cryptography.ProtectedData]::'+op+'($b,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser) } catch { exit 33 }',
+  'try { [Console]::Write([Convert]::ToBase64String($r)) } catch { exit 34 }'
+ ].join('; ')
+ try{
+  const result=execFileSync(path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe'),['-NoProfile','-NonInteractive','-Command',script],{input:input.toString('base64'),windowsHide:true,timeout:30000,stdio:['pipe','pipe','ignore']})
+  extra='P35'
+  const decoded=decode(result.toString('utf8'))
+  extra=''
+  return decoded
+ }catch(err){
+  if(!extra)extra=[31,32,33,34].includes(err.status)?'P'+err.status:err.code==='ENOENT'?'P30':err.code==='ETIMEDOUT'?'P36':'P39'
+  throw Error('Windows protection step failed')
+ }
 }
 function readProtected(blob){
  // Version 0.4.0 sometimes saved PowerShell's base64 output verbatim.
@@ -31,8 +44,10 @@ function setup(){
  fs.mkdirSync(home,{recursive:true})
  if(!fs.existsSync(priv)){
   stage='S03'
+  extra='K01'
   const k=crypto.generateKeyPairSync('rsa',{modulusLength:4096})
   const pem=Buffer.from(k.privateKey.export({format:'pem',type:'pkcs8'}))
+  extra=''
   let protectedBytes
   try{protectedBytes=dpapi(pem,'Protect')}finally{pem.fill(0)}
   stage='S04'
@@ -63,7 +78,7 @@ function getKey(){
 }
 if(require.main===module)try{setup()}catch{
  const stages={S01:'Windows and Node 22+ required',S02:'Windows profile folder',S03:'PowerShell / Windows protection',S04:'Windows protection self-test',S05:'Save device identity',S06:'Read existing identity. Use the original Windows account. Do not delete files.',S07:'Write installation files. Extract to a writable folder.',S08:'Register Chrome host for current user'}
- console.error('Trend Print 0.4.1 | '+stage+' | '+stages[stage]+' | Node '+process.versions.node)
+ console.error('Trend Print 0.4.2 | '+stage+(extra?' / '+extra:'')+' | '+stages[stage]+' | Node '+process.versions.node)
  process.exitCode=1
 }
 module.exports={origin,getKey}

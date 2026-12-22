@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-echo Trend Print 0.4.1
+echo Trend Print 0.4.2
 for %%F in (bridge\device.cjs bridge\analyze.cjs bridge\host.cjs extension\manifest.json extension\caption.js) do if not exist "%%F" (
  echo S00 - Extract the whole ZIP before running Setup.cmd.
  pause

@@ -5,6 +5,12 @@ const ctx={process:{env:{LOCALAPPDATA:'/test',SystemRoot:'/example'},platform:'w
  if(k==='node:fs')return mock
  if(k==='node:child_process')return {execFileSync:(cmd,args,o)=>{
   if(cmd.endsWith('reg.exe'))return Buffer.alloc(0)
+  const script=args.at(-1)
+  assert(!script.includes('[Console]::ReadToEnd()'),'ReadToEnd belongs to the input reader')
+  assert(script.includes('[Console]::In.ReadToEnd()'))
+  assert(script.includes('::CurrentUser'))
+  assert.equal(o.stdio[0],'pipe')
+  assert(!script.includes(o.input))
   const data=Buffer.from(o.input,'base64')
   const protect=args.at(-1).includes('::Protect(')
   if(!protect)assert.equal(data[0],1)

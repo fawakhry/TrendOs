@@ -6762,7 +6762,7 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 <a id="trend-print"></a>
 ## 14. Trend Print — تجهيز بروفة من صف أوردر الطباعة ومحادثة واتساب ويب
 
-**22 ديسمبر 2026، القاهرة • TP-17 • نسخة 0.4.1 • نجح اختبار OpenAI ببيانات اصطناعية، اقتران Windows معلق.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
+**22 ديسمبر 2026، القاهرة • TP-18 • نسخة 0.4.2 • نجح اختبار OpenAI ببيانات اصطناعية، اقتران Windows معلق.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
 
 ### ما طلبه المالك وما وصل إليه التنفيذ
 
@@ -6809,6 +6809,10 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 ### 14.8 إصلاح إعداد Windows • TP-17
 
 أبلغ المالك عن فشل Setup في 0.4.0. صححت 0.4.1 معالجة ناتج PowerShell وقراءة ملف المحاولة السابقة دون استبداله. نجحت المحاكاة، ويبقى التحقق على جهاز المالك. [رموز التشخيص وخطوة الاستكمال](tools/trend-print/JOURNAL.md). لا تحذف بيانات الاقتران ولا ترسل ملفات AppData.
+
+### 14.9 إصلاح S03 • TP-18
+
+في 0.4.1 اجتاز الجهاز فحص Node وتوقف عند S03. صححت 0.4.2 القراءة من Console.In وأضيف اختبار يحمي من تكرار الخطأ. [التشخيص والتسليم](tools/trend-print/JOURNAL.md). التشغيل الفعلي على Windows لم يُثبت بعد.
 
 ### مسار الكود والبيانات
 
