@@ -36,12 +36,12 @@ function openQueue(file,{tenant,phoneId,quietMs=30000,clock=Date.now}){
     // A message referring to an existing proof or arriving during preparation
     // needs an explicit item/revision association before another design can start.
     // Do not reroute based only on peer or create a fresh order from an approval.
-    if(!active||!['COLLECTING','PROCESSING','HOLD','WAIT_DETAILS','DESIGN_PENDING','REVIEW'].includes(active.state)){
+    if(!active||!['COLLECTING','PROCESSING','DESIGNING','HOLD','WAIT_DETAILS','DESIGN_PENDING','REVIEW'].includes(active.state)){
       const id=randomUUID()
       const hold=!!e.replyTo||/^(?:اعتمد|اعتمدت|موافق|تمام|اطبع|إلغاء|الغاء)(?:\s|$)/.test(e.text||'')
       run('INSERT INTO batches VALUES(?,?,?,?,?,?,?,?,?,?)',id,tenant,phoneId,e.peer,hold?'HOLD':'COLLECTING',now,now,null,hold?'رد يحتاج ربط ببروفة محددة':null,null)
       active=one('SELECT * FROM batches WHERE id=?',id)
-    }else if(active.state==='PROCESSING'||active.state==='REVIEW'||active.state==='DESIGN_PENDING'){
+    }else if(active.state==='PROCESSING'||active.state==='DESIGNING'||active.state==='REVIEW'||active.state==='DESIGN_PENDING'){
       run('UPDATE batches SET state=?,updated=?,claim=NULL,reason=?,plan=NULL WHERE id=?','HOLD',now,'وصلت رسالة بعد بدء التجهيز؛ راجع النسخة والبند قبل الاستكمال',active.id)
     }else if(active.state==='WAIT_DETAILS'){
       const previous=active.plan?JSON.parse(active.plan):{}
@@ -78,16 +78,33 @@ function openQueue(file,{tenant,phoneId,quietMs=30000,clock=Date.now}){
    return {id:row.id,tenant,phoneId,peer:row.peer,claim:token,events}
   })
  }
+ function claimDesignNext(){
+  return transaction(()=>{
+   const row=one('SELECT * FROM batches WHERE tenant=? AND phone=? AND state=? ORDER BY updated,rowid LIMIT 1',tenant,phoneId,'DESIGN_PENDING')
+   if(!row)return null
+   const token=randomUUID()
+   run('UPDATE batches SET state=?,claim=?,reason=NULL WHERE id=?','DESIGNING',token,row.id)
+   const events=all('SELECT event FROM incoming WHERE batch=? ORDER BY ordinal',row.id).map(x=>JSON.parse(x.event))
+   return {id:row.id,tenant,phoneId,peer:row.peer,claim:token,events,plan:JSON.parse(row.plan),stage:'DESIGNING'}
+  })
+ }
  function complete(job,result){
   if(!result||!['HOLD','WAIT_DETAILS','DESIGN_PENDING','REVIEW'].includes(result.state)||typeof result.reason!=='string')throw Error('invalid preparation result')
   if(job.tenant!==tenant||job.phoneId!==phoneId)throw Error('claim scope mismatch')
+  const stage=job.stage==='DESIGNING'?'DESIGNING':'PROCESSING'
+  if(stage==='DESIGNING'&&!['REVIEW','HOLD'].includes(result.state))throw Error('invalid design result')
   const safePlan=result.plan===undefined?null:JSON.stringify(result.plan)
   if(safePlan&&safePlan.length>100000)throw Error('plan too large')
   return transaction(()=>run('UPDATE batches SET state=?,reason=?,plan=?,claim=NULL,updated=? WHERE id=? AND tenant=? AND phone=? AND state=? AND claim=?',
-   result.state,result.reason,safePlan,clock(),job.id,tenant,phoneId,'PROCESSING',job.claim).changes===1)
+   result.state,result.reason,safePlan,clock(),job.id,tenant,phoneId,stage,job.claim).changes===1)
  }
  async function processNext(prepare){
-  const job=claimNext()
+  return processClaim(claimNext(),prepare)
+ }
+ async function processDesignNext(design){
+  return processClaim(claimDesignNext(),design)
+ }
+ async function processClaim(job,prepare){
   if(!job)return null
   try{
    const result=await prepare(job)
@@ -100,8 +117,8 @@ function openQueue(file,{tenant,phoneId,quietMs=30000,clock=Date.now}){
  // On single-worker startup only, confirmed interrupted claims go to Hold.
  // Never run while a prior worker could still own the same scoped claim.
  function recoverInterrupted(){
-  return transaction(()=>run('UPDATE batches SET state=?,claim=NULL,reason=?,plan=NULL,updated=? WHERE tenant=? AND phone=? AND state=?',
-   'HOLD','توقف الجهاز أثناء التجهيز؛ راجع قبل الإعادة',clock(),tenant,phoneId,'PROCESSING').changes)
+  return transaction(()=>run('UPDATE batches SET state=?,claim=NULL,reason=?,plan=NULL,updated=? WHERE tenant=? AND phone=? AND state IN (?,?)',
+   'HOLD','توقف الجهاز أثناء التجهيز؛ راجع قبل الإعادة',clock(),tenant,phoneId,'PROCESSING','DESIGNING').changes)
  }
  function requeueReviewed(id){
   return transaction(()=>run('UPDATE batches SET state=?,claim=NULL,reason=NULL,plan=NULL,updated=? WHERE id=? AND tenant=? AND phone=? AND state IN (\'HOLD\',\'WAIT_DETAILS\')','COLLECTING',clock(),id,tenant,phoneId).changes===1)
@@ -111,6 +128,6 @@ function openQueue(file,{tenant,phoneId,quietMs=30000,clock=Date.now}){
  }
  const list=()=>all('SELECT id,peer,state,reason,plan,created,updated FROM batches WHERE tenant=? AND phone=? ORDER BY created,rowid',tenant,phoneId)
  const close=()=>db.close()
- return {ingest,ingestWebhook,claimNext,complete,processNext,recoverInterrupted,requeueReviewed,closeReviewed,list,close}
+ return {ingest,ingestWebhook,claimNext,claimDesignNext,complete,processNext,processDesignNext,recoverInterrupted,requeueReviewed,closeReviewed,list,close}
 }
 module.exports={openQueue}
