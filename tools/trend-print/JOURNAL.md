@@ -177,3 +177,6 @@ See [TP32_CHECKPOINT.md](TP32_CHECKPOINT.md).
 
 ### TP-33 — unified durable order lifecycle
 See [TP33_CHECKPOINT.md](TP33_CHECKPOINT.md). Synthetic signed intake, actual rendering, simulated receipt, exact approval and offline print candidate share one durable order ID. No production connection.
+
+### TP-34 — daily shop folders and carryover
+See [TP34_CHECKPOINT.md](TP34_CHECKPOINT.md). User's daily folder layout, all unfinished work carries over in same category; approved and pending are separated. Exact A3, couché, DTF format constraints, offline layout planner and priority summary. Synthetic filesystem test only.

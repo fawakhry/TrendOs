@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
 const {openQueue}=require('../bridge/inbox-queue.cjs')
 const {prepareInbox}=require('../bridge/prepare-inbox.cjs')
 const {createLocalDesigner}=require('../bridge/design-dispatch.cjs')
+const {openDailySandbox}=require('../bridge/daily-workflow.cjs')
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'trend-design-')),source=path.join(root,'source'),review=path.join(root,'output')
 fs.mkdirSync(source)
 let now=1000
@@ -35,6 +36,9 @@ async function main(){
  assert.equal(await q.processDesignNext(designer),null)
  // No candidate is available before exact customer approval.
  const printPath=path.join(directory,'print.png'),proofId='wamid.outbound1'
+ const daily=openDailySandbox(path.join(root,'daily'),{tenant:scope.tenant,queue:{getPrintCandidate:(...args)=>q.getPrintCandidate(...args),list:()=>q.list()},reviewRoot:review})
+ const stage=()=>daily.stage({day:'2027-01-01',route:'sublimationPress',orderId:batch})
+ assert.equal(stage().state,'HOLD')
  const receipt={messageId:proofId,peer,version:1,proofHash:m.proof_sha256,verifiedTransport:true}
  assert.equal(q.getPrintCandidate(batch,review),null)
  assert.equal(q.recordProofSent(batch,{...receipt,proofHash:'0'.repeat(64)}),false)
@@ -57,10 +61,12 @@ async function main(){
  assert.equal(candidate.printSha256,m.print_sha256)
  assert.deepEqual(candidate.bytes,fs.readFileSync(printPath))
  assert(!candidate.bytes.equals(fs.readFileSync(path.join(directory,'proof.jpg'))))
+ const staged=stage();assert.equal(staged.state,'READY');assert.deepEqual(fs.readFileSync(path.join(staged.path,'print.png')),candidate.bytes)
  // Tampering removes readiness. Old approval cannot revive the order.
  fs.appendFileSync(printPath,'tamper')
  assert.equal(q.getPrintCandidate(batch,review),null)
  assert.equal(q.list().find(r=>r.id===batch).state,'HOLD')
+ assert.equal(stage().state,'HOLD');assert.equal(daily.rollover('2027-01-01','2027-01-02').moved[0].state,'HOLD')
  send([reply('oldapproval',peer,'اعتمد',proofId)])
  assert.equal(q.getPrintCandidate(batch,review),null)
  // Independent customer: approval then later change revokes candidate.
