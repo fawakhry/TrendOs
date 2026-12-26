@@ -9,7 +9,7 @@ const rows=[{review:true,text:'تابلوه ٥٠×٧٠',images:[img]},{text:'ب�
 let boxes=[],tabs=[{id:1}]
 const ctx={$,window:global,document:{createElement:node,createTextNode:t=>t},Option:class{},Image:class{},prompt:(_,v)=>v,confirm:()=>true,chrome:{permissions:{request:async()=>true},tabs:{query:async()=>tabs},scripting:{executeScript:async()=>[{result:{title:'demo',rows}}]}}}
 ctx.window={};ctx.window.top=ctx.window
-vm.runInNewContext(['items','import'].map(s=>fs.readFileSync('extension/'+s+'.js','utf8')).join('\n'),ctx)
+vm.runInNewContext(['items','reader','import'].map(s=>fs.readFileSync('extension/'+s+'.js','utf8')).join('\n'),ctx)
 function box(value,role){return {value,parentElement:{querySelector:()=>({value:role}),append(){}}}}
 ;(async()=>{
  assert.equal(ctx.classify('جرنان ينفع؟'),'استفسار محتمل')

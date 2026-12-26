@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
-const src=fs.readFileSync('extension/import.js','utf8').split('function displayBatch')[0]
+const src=fs.readFileSync('extension/reader.js','utf8').split('function displayBatch')[0]
 const read=vm.runInNewContext(src+';snapshot',{location:{origin:'https://web.whatsapp.com'},document:{querySelector:q=>q===root?panel:null}})
 let root='#main',panel=null
 assert.equal(read().code,'WA1')

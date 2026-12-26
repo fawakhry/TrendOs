@@ -6762,7 +6762,7 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 <a id="trend-print"></a>
 ## 14. Trend Print — تجهيز بروفة من صف أوردر الطباعة ومحادثة واتساب ويب
 
-**22 ديسمبر 2026، القاهرة • TP-27 • تحديث 0.4.9 • التصميم من التحليل البصري.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
+**22 ديسمبر 2026، القاهرة • TP-28 • تحديث 0.5.0 • وكيل استقبال تجريبي لخدمة العملاء والتصميم.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
 
 ### ما طلبه المالك وما وصل إليه التنفيذ
 
@@ -6849,6 +6849,10 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 ### 14.18 من تحليل واتساب إلى تصميم البروفة • TP-27
 
 تُستخدم نتيجة التحليل البصري نفسها لفصل رسم الحروف عن مرجع البصمة وتحديد الأسماء والإطار والألوان وأماكن الصور. ينفذ المصمم المحلي الخطة مع مراجعة المشغل. اختُبر المسار بمحاكاة الرد وبعرض إطارات تجريبية. [سجل الاختبار والتركيب](tools/trend-print/JOURNAL.md).
+
+### 14.19 وكيل الاستقبال • TP-28
+
+بعد التفعيل تراقب لوحة الوكيل الوارد المتاح على واتساب ويب وتحضر دفعات محلية. قد يؤدي فتح الشات إلى جعله مقروءًا. تفعيل الردود المحدودة والتحليل المدفوع اختياري. لا ضمان لتغطية كل الشاتات أو صلاحية التشغيل الحي. [الحدود ونتائج الاختبار](tools/trend-print/JOURNAL.md) و[دليل التشغيل](tools/trend-print/extension/README.txt).
 
 ### مسار الكود والبيانات
 
