@@ -11,3 +11,11 @@ for(const text of ['عاوز مج 20×9\nبدون تغيير ملامح','عاو
 for(const text of ['عايز تابلوه 12×34','عايز تابلوه 0×40']){const s=ctx.servicePlan(test(text),'1@lid');assert(!s.auto&&!s.ai)}
 assert.equal(ctx.propose(test('عاوز تابلوه 40×50',10)).items.length,0)
 console.log('PASS Egyptian print-order fixtures: mug, collage, missing/unsupported sizes, references, cancellation, retouching, instructions not printed as captions, DTF review')
+const {payload,validate}=require('../bridge/analyze.cjs')
+const requestParts=[{id:1,group:1,text:'عاوز مج 20×9 بدون تغيير ملامح'}]
+assert(payload(requestParts).instructions.includes('عدم تغيير ملامح الأشخاص'))
+const bad={items:[{product:'مج',size:'20x9',caption:'بدون تغيير ملامح',instructions:'',missing:'',textIds:[1],printIds:[],referenceIds:[]}],review:'',timing:''}
+const clean=validate(bad,requestParts)
+assert.equal(clean.items[0].caption,'')
+assert.equal(clean.items[0].needsReview,true)
+console.log('PASS playbook guidance is wired into candidate AI request and unsafe caption is rejected')
