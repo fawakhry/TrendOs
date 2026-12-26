@@ -1,6 +1,6 @@
 # TrendOS — الكتاب الرئيسي القابل للتحديث
 
-> [الفصل 14 — Trend Print وتجهيز البروفات من واتساب ويب](#trend-print) · [آخر تسليم](tools/trend-print/JOURNAL.md) · 2026-12-22 · اختبار محلي فقط.
+> [الفصل 14 — Trend Print وتجهيز البروفات](#trend-print) · [آخر سجل](tools/trend-print/JOURNAL.md) · [تسليم صدام TP-29](tools/trend-print/HANDOFF_TP29.md) · 2026-12-26 · متوقف بأمر المالك، Cloud API مخطط وغير منفذ.
 
 > **MASTER BOOK / Active Zero-Google Core**  
 > إصدار الكتاب: **4.22-ZERO-GOOGLE-COMPACT — Entry642 deploy-resilient Auth hardening PASS** · تاريخ التحديث: 2026-10-07 · المستودع: `fawakhry/TrendOs` · فرع العمل: `candidate/t12-full-cloud-cutover-a56-20260929`.
@@ -6762,7 +6762,7 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 <a id="trend-print"></a>
 ## 14. Trend Print — تجهيز بروفة من صف أوردر الطباعة ومحادثة واتساب ويب
 
-**22 ديسمبر 2026، القاهرة • TP-28 • تحديث 0.5.0 • وكيل استقبال تجريبي لخدمة العملاء والتصميم.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
+**26 ديسمبر 2026، القاهرة • TP-29 • متوقف بأمر المالك وتسليم لصدام؛ آخر كود 0.5.0 (TP-28). لا ربط Cloud API جديد.** [سجل التنفيذ والتسليم](tools/trend-print/JOURNAL.md) · [الكود](tools/trend-print/extension) · [تعليمات التركيب](tools/trend-print/extension/README.txt) · [الاختبارات](tools/trend-print/tests).
 
 ### ما طلبه المالك وما وصل إليه التنفيذ
 
@@ -6853,6 +6853,10 @@ Result: **PASS — EMPLOYEE SESSION RESTORE AND RUNTIME SESSION LIFECYCLE ARE NO
 ### 14.19 وكيل الاستقبال • TP-28
 
 بعد التفعيل تراقب لوحة الوكيل الوارد المتاح على واتساب ويب وتحضر دفعات محلية. قد يؤدي فتح الشات إلى جعله مقروءًا. تفعيل الردود المحدودة والتحليل المدفوع اختياري. لا ضمان لتغطية كل الشاتات أو صلاحية التشغيل الحي. [الحدود ونتائج الاختبار](tools/trend-print/JOURNAL.md) و[دليل التشغيل](tools/trend-print/extension/README.txt).
+
+### 14.20 الانتقال المقترح إلى واتساب الرسمي • TP-29 • تسليم لصدام
+
+طلب المالك تجنب مخاطر الأتمتة غير الرسمية ثم إيقاف التنفيذ وتسليم العمل. فحصنا 0.5.0 دون تغييرها؛ الاتجاه هو WhatsApp Business Cloud API مع Coexistence فقط إن ثبتت الأهلية، وإعادة استخدام محرك التصميم. كتاب [Whats Agent](WHATS_AGENT_BOOK.md) §§49–52 يسجل تاريخيًا عدم اكتمال App Association وعدم أهلية Coexistence (INELIGIBLE_WHATSAPP_BUSINESS_APP_WABA). الحالة الحالية مجهولة؛ لا حذف أو ترحيل أو فصل الرقم الأساسي. خيار رقم اختبار/رقم مستقل بموافقة المالك. لا إصدار جديد أو اختبار حي أو إرسال أو تكلفة أو Deploy في TP-29. تفاصيل مراجعة الكود وخطة Webhook/Graph API ومنع التكرار والتكلفة والصلاحيات في [السجل TP-29](tools/trend-print/JOURNAL.md) و[تسليم صدام](tools/trend-print/HANDOFF_TP29.md). الخطوة التالية قراءة أحدث حالة Whats Agent وMeta read-only قبل التنفيذ. هذا ليس اكتمال المسار ولا بدء مراجعة الخطوط.
 
 ### مسار الكود والبيانات
 
