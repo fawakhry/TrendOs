@@ -19,7 +19,7 @@ function createLocalDesigner({resolveAssets,sourceRoot,reviewRoot,python='python
   if(!product)return {state:'HOLD',reason:'هذا المنتج يحتاج محرك تصميم تخصصي'}
   const temp=mkdtempSync(path.join(tmpdir(),'trend-render-request-'))
   try{
-   const manifest={tenant:job.tenant,item:job.id,version:resolved.version||1,product,size_cm:job.plan.size.split('x').map(Number),
+   const manifest={tenant:job.tenant,item:job.id,version:job.nextVersion||1,product,size_cm:job.plan.size.split('x').map(Number),
     caption:resolved.caption||'',caption_verified:resolved.captionVerified===true,layout_verified:true,assets:resolved.assets}
    const f=path.join(temp,'manifest.json');writeFileSync(f,JSON.stringify(manifest),{mode:0o600})
    const args=[path.join(__dirname,'../render/render_job.py'),f,'--source-root',sourceRoot,'--review-root',reviewRoot]

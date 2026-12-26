@@ -167,3 +167,13 @@
 ### TP-30 • 26 ديسمبر 2026 • اختبار الإيجنت ومسار الربط الرسمي (مسودة صدام)
 
 استؤنف العمل من TP-29 على فرع مراجعة مستقل، دون تغيير رقم المحل أو نشر أو استدعاء مدفوع. راجع [حالة التسليم](TP30_CHECKPOINT.md) و[قواعد التشغيل](training/SHOP_PLAYBOOK.md). نجحت 17 مجموعة اختبار Node محلية بما فيها فصل تعليمات التصميم عن النص، إيقاف البروفات الملتبسة، التحقق من توقيع Webhook الاصطناعي ونطاق WABA/Phone ID، واعتماد البروفة الحالية وربط بصمة ملف الطباعة. لم يُختبر Chrome الفعلي لتعذر تشغيل الملف التنفيذي. لا سيرفر أو Webhook منشور، ولا تكامل إنتاجي أو فولدر طباعة فعلي. دخول Meta مطلوب للتحقق من الرقم الاختباري والحالة الحالية دون تغيير الإعدادات. الخطوة التالية: مراجعة الربط الرسمي فقط ثم تنفيذ مخزن دائم وآمن ودمج نقل الملفات بعد اعتماد نسخة محددة.
+
+
+### TP-31 — durable offline intake
+See [TP31_CHECKPOINT.md](TP31_CHECKPOINT.md).
+
+### TP-32 — real local render
+See [TP32_CHECKPOINT.md](TP32_CHECKPOINT.md).
+
+### TP-33 — unified durable order lifecycle
+See [TP33_CHECKPOINT.md](TP33_CHECKPOINT.md). Synthetic signed intake, actual rendering, simulated receipt, exact approval and offline print candidate share one durable order ID. No production connection.
