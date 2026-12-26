@@ -57,17 +57,19 @@ function addCard(job){
 }
 function propose(rows){
  const parts=pieces(rows),items=[]
+ // Keep ambiguous or cancelled orders out of automatic mockups entirely.
+ if(rows.some(r=>r.review||r.voice||r.missing||r.fallback)||rows.some(r=>/إلغاء|الغاء|الغي|مش عاوز|مش عايز|متبعتش|وقف الطلب/.test(r.text)))return {items,timing:'',review:'مراجعة الطلب قبل التصميم'}
  for(const [i,p] of parts.entries()){
   if(!p.text||p.review||p.voiceOnly||p.missing)continue
   const [product,size]=classify(p.text).split(' • ')
-  if(!['مج','تابلوه','صور'].includes(product)||!size?.includes('x')||/مثال|مرجع|زي دي|نفس الشكل|نموذج/.test(p.text))continue
+  if(!['مج','تابلوه','صور'].includes(product)||!size||!agentPrintSize(size)||referenceRequest(p.text)||/صور شخصي|باسبور|جواز سفر|خلفي[هة] بيضا|خلفي[هة] بيض[أا]ء|تفريغ الخلفي[هة]|إزال[هة] الخلفي[هة]|حذف الخلفي[هة]/.test(p.text))continue
   const printIds=parts.flatMap((r,j)=>r.index===p.index&&r.images.length?[j+1]:[])
   if(!printIds.length&&rows.length===2&&rows.filter(r=>r.text).length===1){
    const j=parts.findIndex(r=>r.images.length&&!r.review)
    if(j>=0&&parts.filter(r=>r.images.length).length===1)printIds.push(j+1)
   }
   if(!printIds.length||printIds.length>9)continue
-  items.push({product,size,caption:parseCaption(p.text).text,textIds:[i+1],printIds,referenceIds:[],assetIds:[],missing:'راجع الأصل والجودة والعبارة',instructions:'مسودة محلية من صورة ونص بنفس الرسالة'})
+  items.push({product,size,caption:agentCaption(p.text),textIds:[i+1],printIds,referenceIds:[],assetIds:[],missing:'راجع الأصل والجودة والعبارة',instructions:'مسودة محلية من صورة ونص بنفس الرسالة'})
  }
  return {items,timing:'',review:'مراجعة مسودة محلية'}
 }
@@ -238,3 +240,4 @@ async function init(){
  setInterval(tick,6000);tick()
 }
 init().catch(()=>state('تعذر فتح التخزين المحلي. راجع مساحة الجهاز.'))
+
