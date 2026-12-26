@@ -1,0 +1,17 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>Trend Print • الوارد</title>
+<style>
+body{background:#edf4f2;color:#103e39;font:17px/1.65 Arial;margin:32px auto;width:min(94%,960px)}header,article,section{background:white;border:1px solid #cddfdb;border-radius:18px;padding:20px;margin:14px 0}button,input{border-radius:9px;padding:10px;font:inherit;margin:5px;border:1px solid #abc9c3}button{background:#00675c;color:white;cursor:pointer}button:disabled{opacity:.4}#stop,.remove{background:#84362b}small{display:block}h1,h3,p{margin:4px}#state{background:#f2f7ed;padding:14px;border-radius:10px}img{max-height:260px;max-width:95%;margin:6px}iframe{width:100%;height:900px;border:0}article p{white-space:pre-wrap;overflow-wrap:anywhere}input[type=number]{width:65px}
+</style>
+<header><strong>TREND PRINT　/　0.5.0</strong><h1>وكيل استقبال واتساب</h1>
+<p>على جهاز مخصص، افتح واتساب ويب في تبويب واحد. الوكيل يفتح المحادثات غير المقروءة الظاهرة وقد يعلّمها كمقروءة. الإرسال الاختياري محدود. لا يطبع تلقائيًا.</p>
+<small>يحفظ الوارد محليًا في هذا المتصفح حتى تحذفه. استخدم رقم العمل فقط. اترك كروم متصلًا، والجهاز مستيقظًا. الشات المفتوح يبدأ من الرسائل الجديدة.</small>
+<small>تنبيه • استخدام ردود آلية غير رسمية قد يؤدي لتقييد رقم واتساب. جرّب أولًا محليًا على رقم اختبار. قد يُفقد بعض الوارد غير الظاهر.</small>
+<label><input id="replyAuto" type="checkbox">إرسال رد استلام أو طلب مقاس تلقائي للشات الفردي الواضح مرة واحدة كل ٢٤ ساعة</label><br>
+<label><input id="ai" type="checkbox">تحليل مدفوع تلقائي للطلبات الفردية الواضحة مع الصور المصغرة</label>
+<label>حد الطلبات المدفوعة في اليوم <input id="limit" type="number" value="5" min="1" max="100"></label>
+<small>الحد بعدد التحليلات على هذا الجهاز فقط، ولا يضمن مبلغًا بالجنيه. باقي الدفعات محلية. الجروبات للمراجعة المحلية.</small>
+<button id="start">تشغيل مستمر</button><button id="stop">إيقاف المراقبة</button><button id="tick">فحص الآن</button>
+<div id="state" role="status">جارٍ التحميل…</div><small id="cost"></small></header>
+<section><h3>قائمة التحضير</h3>راجع الصور والبيانات وحدد رقم أوردر المنصة قبل المتابعة. للرسائل التي لم تظهر استخدم الاستيراد اليدوي من المصمم.</section>
+<div id="queue"></div>
+<script src="items.js"></script><script src="caption.js"></script><script src="reader.js"></script><script src="agent-core.js"></script><script src="agent.js"></script></html>

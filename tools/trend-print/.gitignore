@@ -1,0 +1,6 @@
+.env
+.env.*
+TrendPrint-LINK.json
+TrendPrint-PUBLIC.json
+bridge/run.cmd
+bridge/TrendPrint/
