@@ -4,6 +4,7 @@
 // must come from a trusted adapter (reopen + nonempty + digest), not chat text.
 const path = require('node:path');
 const fs = require('node:fs');
+const {planFaceSafeCrop}=require('./face-safe-crop.cjs');
 function getPlanner() {
   // Production location: tools/trend-print/<agents-dir>/roles/print.cjs.
   // Offline workbench location: <repo>/matbagy-agents-v1/roles/print.cjs.
@@ -103,6 +104,25 @@ function verifiedSources(order,assets) {
   return {kind:'verified_ready_print',sources:selected};
 }
 function sourceMeta(s){return {id:fileId(s),sha256:s.sha256,sizeBytes:s.sizeBytes,widthCm:s.widthCm,heightCm:s.heightCm,copies:s.copies??1};}
+function fitPolicyFor(route,evidence,rules,operation){
+  const policy=[rules?.print?.imageFitPolicy,operation.imageFitPolicy].filter(x=>x!==undefined);
+  if(!policy.length)return {none:true};
+  if(policy.some(p=>p!=='face_safe_fill'))return {error:'سياسة ملء الصور غير مؤكدة أو متعارضة'};
+  if(evidence.kind==='approved_proof')return {error:'البروفة المعتمدة ملف ثابت؛ لا قص جديد دون اعتماد نسخة جديدة'};
+  if(!['digitalCouche','photoPrint','photoBoard','photoLaminate'].includes(route))
+    return {error:'سياسة ملء الصور لا تطبق على هذا القسم تلقائيًا'};
+  const fallback=[rules?.print?.faceSafeFallback,operation.faceSafeFallback].filter(x=>x!==undefined);
+  const margin=[rules?.print?.faceMarginFraction,operation.faceMarginFraction].filter(x=>x!==undefined);
+  if(new Set(fallback).size>1||new Set(margin).size>1)return {error:'تعارض قواعد الحماية أو الخلفية؛ يلزم مراجعة'};
+  const plans=[],review=[];
+  for(const s of evidence.sources){
+    const fit=planFaceSafeCrop(s,{fallback:fallback[0]??'hold',marginFraction:margin[0]??0.1});
+    if(fit.status==='hold')review.push({fileId:fileId(s),reason:fit.reason});
+    else plans.push({fileId:fileId(s),...fit});
+  }
+  if(review.length)return {error:'تعذر ملء المقاس مع حماية الوجه أو بيانات المراجعة ناقصة',review};
+  return {policy:'face_safe_fill',plans,noFaceCrop:true,requiresRendererAndVisualQC:true};
+}
 function planFor(route,sources,rules,operation){
   if(!planner)return {error:'محرك تخطيط TP34 غير متاح؛ لا يتم إنشاء تخطيط بديل'};
   const specs=planner.mediaRules(route);
@@ -181,6 +201,8 @@ function run(input={}){
   if(holdStates.has(state))return hold(out,'الطلب في مراجعة/انتظار اعتماد، ليس جاهزًا للطباعة',id,folder,op);
   const evidence=verifiedSources(order,input.assets);
   if(evidence.error)return hold(out,evidence.error,id,folder,op);
+  const imageFit=fitPolicyFor(route,evidence,rules,operation);
+  if(imageFit.error)return hold(out,imageFit.error,id,folder,op,{faceReview:imageFit.review||[]});
   if(route==='digitalPrintCut'){
     // Print and Cut requires the actual approved cut/print pair and current
     // calibration. This pure agent does not create or verify QR/camera marks.
@@ -198,6 +220,16 @@ function run(input={}){
   const layout=planFor(route,evidence.sources,rules,operation);
   if(layout.error)return hold(out,layout.error,id,folder,op,{oversizePlacementIds:layout.oversizePlacementIds||[]});
   if(layout.none){
+    if(!imageFit.none){
+      action(out,'prepare_print_layout',id,{
+        route,folderSegments:[...folder,'Hold',id],bucket:'Hold',sourceKind:evidence.kind,
+        tool:'Matbagy Sheets',outputType:'individual_print',sources:evidence.sources.map(sourceMeta),imageFit,
+        preserveOriginals:true,preservePhysicalSize:true,allowRotate:false,
+        requiresAggregateQC:true,requiresOperatorQC:true,requiresMachineCommand:false
+      });
+      out.findings.push('ملء صور فردية مقترح؛ الملف المشتق يبقى Hold لحين تحقق العرض والطباعة');
+      return out;
+    }
     action(out,'stage_print_candidate',id,{route,folderSegments:[...folder,id],bucket:'Ready',
       sourceKind:evidence.kind,proofVersion:evidence.sourceVersion??null,proofHash:evidence.proofHash??null,
       sources:evidence.sources.map(sourceMeta),requiresOperatorQC:true});
@@ -211,6 +243,7 @@ function run(input={}){
     proofVersion:evidence.sourceVersion??null,proofHash:evidence.proofHash??null,
     tool:'Matbagy Sheets',outputType:route==='dtf'?'DTF_60x100cm_segments':'sheet',
     sources:evidence.sources.map(sourceMeta),planMm:layout.plan,placementSources:layout.placements,
+    ...(!imageFit.none?{imageFit}:{}),
     preserveOriginals:true,preservePhysicalSize:true,allowRotate:false,
     requiresAggregateQC:true,requiresOperatorQC:true,requiresMachineCommand:false
   });
@@ -218,3 +251,4 @@ function run(input={}){
   return out;
 }
 module.exports={run};
+
