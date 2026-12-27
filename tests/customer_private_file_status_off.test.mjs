@@ -110,7 +110,7 @@ test('invalid token and identifiers deny before any file query; no R2 access any
   assert.equal((await invoke(f,{draftId:'CDR-malformed'})).status,400);
   assert.equal(f.fileReads,0);
   assert.equal(CUSTOMER_PRIVATE_FILE_STATUS_POLICY_V0.readsR2,false);
-  assert.equal(CUSTOMER_PRIVATE_FILE_STATUS_POLICY_V0.workerEntryWired,false);
+  assert.equal(CUSTOMER_PRIVATE_FILE_STATUS_POLICY_V0.workerEntryWired,true);
   assert.equal(CUSTOMER_PRIVATE_FILE_STATUS_POLICY_V0.defaultEnabled,false);
 });
 test('HTTP route OFF even with valid bearer, and denies origins/queries/methods',async()=>{

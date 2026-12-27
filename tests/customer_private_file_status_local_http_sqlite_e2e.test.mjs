@@ -12,9 +12,10 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {
-  handleCustomerPrivateFileStatusStageV0,
   CUSTOMER_PRIVATE_FILE_STATUS_POLICY_V0
 } from '../cloudflare-d1/customer-stage/private-file-status-ro-v0.mjs';
+
+import stage from '../cloudflare-d1/customer-stage/index.mjs';
 
 const TOKEN_A='ab'.repeat(32),TOKEN_B='cd'.repeat(32);
 const SECRET='FAKE-only-32-char-native-session-hmac-secret-not-real';
@@ -51,12 +52,14 @@ after(()=>{
 });
 const env=(enabled='true')=>({
   DB:db,
+  TRENDOS_CUSTOMER_PORTAL_STAGING_ENABLED:'true',
+  TRENDOS_CUSTOMER_PORTAL_STAGE_MODE:'isolated-customer-stage-v0',
   CORS_ORIGINS:ORIGIN,
   TRENDOS_CUSTOMER_PORTAL_SESSION_HMAC_SECRET:SECRET,
   TRENDOS_CUSTOMER_PRIVATE_FILE_STATUS_RO_V0_ENABLED:enabled
 });
 const send=async(token,d,i,f,e=env())=>{
-  const response=await handleCustomerPrivateFileStatusStageV0(request(token,d,i,f),e);
+  const response=await stage.fetch(request(token,d,i,f),e);
   return{response,body:await response.json()};
 };
 test('HTTP + real D1 schema + native HMAC: C1 and C2 only view own quarantined file status',async()=>{
@@ -95,10 +98,37 @@ test('HTTP GET returns no private image bytes, SHA, filename, object key or cust
   assert.equal(body.downloadUrlIssued,false);
   assert.equal(CUSTOMER_PRIVATE_FILE_STATUS_POLICY_V0.readsR2,false);
 });
+test('global OFF or wrong mode fails before D1 even when status flag true',async()=>{
+  let queries=0;
+  const dbTrap={prepare(){queries++;throw Error('stage must not touch D1')}};
+  for(const changes of [{TRENDOS_CUSTOMER_PORTAL_STAGING_ENABLED:'false'},
+    {TRENDOS_CUSTOMER_PORTAL_STAGE_MODE:'other'}]){
+    const r=await stage.fetch(request(TOKEN_A),{...env(),DB:dbTrap,...changes});
+    assert.equal(r.status,503);assert.equal((await r.json()).code,'CUSTOMER_STAGE_OFF');
+  }
+  const e=env();delete e.TRENDOS_CUSTOMER_PRIVATE_FILE_STATUS_RO_V0_ENABLED;
+  const missing=await stage.fetch(request(TOKEN_A),{...e,DB:dbTrap});
+  assert.equal(missing.status,503);
+  assert.equal((await missing.json()).code,'CUSTOMER_PRIVATE_STATUS_ROUTE_OFF');
+  assert.equal(queries,0);
+});
+test('status route rejects caller identifiers and never falls through to another service',async()=>{
+  const h={Origin:ORIGIN,Authorization:'Bearer '+TOKEN_A};
+  const u=mkUrl(DRAFT_A,ITEM_A,FILE_A);
+  for(const path of [u+'?customerId=C2',u+'?file=anything']){
+    const r=await stage.fetch(new Request(path,{headers:h}),env());
+    assert.equal(r.status,400);
+    assert.equal((await r.json()).code,'CUSTOMER_STAGE_QUERY_DENIED');
+  }
+  const post=await stage.fetch(new Request(u,{method:'POST',headers:h}),env());
+  assert.equal(post.status,405);
+  const unrelated=await stage.fetch(new Request('https://test-worker.fake.test/v1/legacy-api',{headers:h}),env());
+  assert.equal(unrelated.status,404);
+});
 test('HTTP endpoint refuses OFF flag, untrusted CORS and unknown bearer',async()=>{
   const off=await send(TOKEN_A,DRAFT_A,ITEM_A,FILE_A,env('false'));
   assert.equal(off.response.status,503);
-  const hostile=await handleCustomerPrivateFileStatusStageV0(
+  const hostile=await stage.fetch(
     request(TOKEN_A,DRAFT_A,ITEM_A,FILE_A,'https://hostile.fake.test'),env());
   assert.equal(hostile.status,403);
   assert.equal(hostile.headers.get('access-control-allow-origin'),null);
