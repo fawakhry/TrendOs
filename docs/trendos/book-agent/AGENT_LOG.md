@@ -773,3 +773,7 @@
 
 ## 2026-12-27 / ENTRY694-LEDGER-EVENT-20261227-03
 - Owner Native archive view/Windows old-web retirement UI live #52086475144; real viewer 4,122 orders page1+2 confirmed, direct old web launch blocked. Archive guard restored live #52086963058 with 12 trigger metadata and 32/32 tests; 878 complete ready and 311 partial, no business data writes. Backend 1da15c33… UI 989d58eb…; keep approved archive flag in future source. Six remaining Master panels, baseline legacy CI and Windows connector pending. No old source deletion.
+
+
+## 2026-12-27 / ENTRY694-LEDGER-EVENT-20261227-04
+- PR367 c407d7… merged candidates only, 8/8 exact-head CI; immutable multi-item seal/attachment guards, actual writer/remote Stage NO_GO. Book candidate 9fc669… verifies 30 historical blobs exact once, seven receipt copies unchanged, seven tests pass; no cutover. EasyStore PR78 f66d2f… eight local offline structural validations, identity bridge/Windows backup pending. TP35–39 90b0aa… records WhatsApp link, 8 initial chats then sync storage error; free assisted workflow owner-approved; no altered faces, shop 👍 on exact order means completed not delivered; verified new-order form; ready-file fly print and true physical sizing by Matbagy Sheets or manual. No real order, financial, production or deletion writes. Owner examples retained privately.

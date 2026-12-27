@@ -1564,5 +1564,36 @@
     "old_master": "ACTIVE_WRITE",
     "catalog": "FROZEN_MIGRATION_ONLY",
     "full_runtime_ci": "BASELINE_LEGACY_TEST_OPEN"
+  },
+  "owner_open_projects_and_assisted_print_20261227_04": {
+    "date": "2026-12-27",
+    "entry": "ENTRY694-LEDGER-EVENT-20261227-04",
+    "zero_google_pr": 367,
+    "zero_google_head": "c407d7a30619154857d03817a5d0da1561adf6e8",
+    "zero_google_ci": "8/8_PASS_EXACT_HEAD",
+    "zero_google_runs": [
+      52094889496,
+      52094889497,
+      52094889526
+    ],
+    "native_writer": "NO_GO_MULTI_ITEM_PROTOCOL_AND_REMOTE_STAGE",
+    "book_candidate": "9fc6691465f8b9c6699cc74e32f426decb132f78",
+    "book_source_head": "fd530dff4ce6147d1951a313cda5b2328178d1ac",
+    "book_chunks": 105,
+    "book_bytes": 318472,
+    "verified_original_blobs": 30,
+    "book_tests": "7/7_PASS",
+    "book_cutover": "NO_GO",
+    "windows_pr": 78,
+    "windows_head": "f66d2f65383196b257b189b7b58a15ba0eae7399",
+    "windows_tests": "8/8_OFFLINE_PASS",
+    "windows_binding": "NOT_VERIFIED_NOT_READY_TO_POST",
+    "trend_print_pr": 360,
+    "trend_print_head": "90b0aaae235c2411eea1843430cc513da5d68bf0",
+    "whatsapp": "LINKED_INITIAL_8_HISTORICAL_PARTIAL_STORAGE_BLOCKED",
+    "assisted_mode": "OWNER_APPROVED_ZERO_EXTRA_COST_FORM_READBACK",
+    "production_mutations": 0,
+    "book_authority": "ACTIVE_WRITE",
+    "catalog": "FROZEN_MIGRATION_ONLY"
   }
 }
