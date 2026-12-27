@@ -77,6 +77,7 @@
   var CORE_WRITE_ACTIONS = new Set([
     'bulkUpdateDepartmentStatusV1926',
     'archiveDeliveredDepartmentV1926',
+    'closeAndArchiveT12OrderV1',
     'updateLine',
     'markCustomerNotified'
   ]);
@@ -783,6 +784,7 @@
       if (shouldRouteOpsNative(action, p)) return employeeOpsNative(action, p);
       if (shouldRouteAccountingNative(action)) return employeeAccountingNative(action, p);
       if (shouldRouteCoreNative(action, p)) return employeeCoreNative(action, p);
+      if (text(action) === 'closeAndArchiveT12OrderV1') throw routeError('CORE_CLOSE_ARCHIVE_NOT_READY','الأرشفة الفردية تحتاج Native Core GENERAL.');
       if (shouldRouteContentNative(action, p)) return employeeContentNative(action, p);
       if (shouldRouteCommsNative(action, p)) return employeeCommsNative(action, p);
       if (!nativeRouteEnabled(p)) return original.apply(this, arguments);
@@ -811,6 +813,7 @@
     if (shouldRouteCoreNative(actionText, p)) {
       return employeeCoreNative(actionText, p);
     }
+    if (actionText === 'closeAndArchiveT12OrderV1') throw routeError('CORE_CLOSE_ARCHIVE_NOT_READY','الأرشفة الفردية تحتاج Native Core GENERAL.');
 
     if (shouldRouteContentNative(actionText, p)) {
       return employeeContentNative(actionText, p);

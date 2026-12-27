@@ -78,7 +78,7 @@ function isHeatPress(value) {
 }
 function isHidden(status) {
   const s = text(status);
-  return s === 'جاهز للاستلام' || s === 'تم التسليم' || s === 'مكرر' || s === 'تم التنفيذ' || s === 'جاهز للطباعة' || s === 'ملغى';
+  return s === 'جاهز للاستلام' || s === 'في قسم التسليمات' || s === 'تم التسليم' || s === 'مكرر' || s === 'تم التنفيذ' || s === 'جاهز للطباعة' || s === 'ملغى' || s === 'ملغي';
 }
 function isFlyPrint(value) {
   const v = text(value).toLowerCase();
@@ -153,11 +153,14 @@ function rowMatchesAppsFilters(row, params, now = new Date()) {
     if (isHidden(row.status) || !received || !expected || !sameDay(received, yesterday) || !sameDay(expected, tomorrow)) return false;
   }
   if (status === '__READY_PICKUP__' && !['جاهز للاستلام','في قسم التسليمات','تم التنفيذ'].includes(text(row.status))) return false;
+  if (status === '__FLY_PRINT__' && (text(params.screen)!=='print' || isHidden(row.status) || !isFlyPrint(row.flyPrint || row.quickPrint || row.fastPrint))) return false;
   if (status === '__CANCELLED__' && !['ملغي','ملغى'].includes(text(row.status))) return false;
   if (status === '__DELIVERED_TODAY__' && (text(row.status) !== 'تم التسليم' || !sameDay(parseDate(row.updatedAt), new Date(now)))) return false;
   if (status && !status.startsWith('__') && text(row.status) !== status) return false;
   if (priority === '__ACTIVE__' && !['عاجل','عادي','VIP',''].includes(text(row.priority))) return false;
-  if (priority && priority !== '__ACTIVE__' && text(row.priority) !== priority) return false;
+  if (priority === '__URGENT__' && !['عاجل','VIP'].includes(text(row.priority))) return false;
+  if (priority === '__NORMAL__' && !['عادي',''].includes(text(row.priority))) return false;
+  if (priority && !['__ACTIVE__','__URGENT__','__NORMAL__'].includes(priority) && text(row.priority) !== priority) return false;
   return true;
 }
 function statusCounts(rows) {
