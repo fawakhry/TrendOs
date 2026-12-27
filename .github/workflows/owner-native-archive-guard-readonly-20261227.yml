@@ -1,0 +1,27 @@
+name: Owner native archive guard - read-only check
+on:
+  push:
+    branches: [candidate/owner-archive-desktop-retirement-20261227]
+    paths: ['.github/workflows/owner-native-archive-guard-readonly-20261227.yml']
+permissions: {contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Active control metadata only
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/trendos-d1-api/deployments" >/tmp/backend.json
+          curl -fsS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/trendos-d1-api/settings" >/tmp/settings.json
+          node <<'NODE'
+          const d=require('/tmp/backend.json'),a=Array.isArray(d.result)?d.result:d.result?.deployments||[],v=a[0]?.versions||[],s=require('/tmp/settings.json');
+          if(!d.success||v.length!==1||v[0].version_id!=='41b6c603-a4fa-4893-99b0-c0d10deaf784'||Number(v[0].percentage)!==100||!s.success||!Array.isArray(s.result?.bindings))throw Error('Unqualified backend metadata');
+          const b=s.result.bindings.find(x=>x.name==='TRENDOS_T12_NATIVE_CLOSE_ARCHIVE_V1_ENABLED');
+          console.log('INDIVIDUAL_ARCHIVE_WORKER_FLAG='+(!b?'ABSENT_OFF':b.type==='plain_text'?(b.text==='true'?'ON':'OFF'):'PROTECTED_UNKNOWN'));
+          console.log('NO_BUSINESS_DATA_READ_OR_MUTATED=YES');
+          NODE
