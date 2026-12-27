@@ -1,0 +1,111 @@
+name: Owner restore previously approved Native archive flag
+on:
+  push:
+    branches: [candidate/owner-restore-archive-guard-20261227]
+    paths: ['.github/workflows/owner-restore-native-archive-flag-20261227.yml']
+permissions: {contents: read}
+concurrency:
+  group: trendos-t12-work-queue-owner-live-release
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BASE: cd10ce183983c1043b7094a38222d18c2eaa333e
+      PRE_BACKEND: 41b6c603-a4fa-4893-99b0-c0d10deaf784
+      PRE_UI: 989d58eb-fcfe-4171-8c3b-b049f4f49195
+      BACKEND_URL: https://trendos-d1-api.trendmall-contact.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1,persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Only previously approved archive flag; existing guard tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          git fetch --depth=1 --no-tags origin "$BASE"
+          git diff --name-only "$BASE" HEAD -- cloudflare-d1 >/tmp/backend-files
+          printf '%s\n' cloudflare-d1/wrangler.toml >/tmp/allowed-files
+          diff -u /tmp/allowed-files /tmp/backend-files
+          git show "$BASE:cloudflare-d1/wrangler.toml" >/tmp/baseline.toml
+          node -e 'const fs=require("fs"),a=fs.readFileSync("/tmp/baseline.toml","utf8"),b=fs.readFileSync("cloudflare-d1/wrangler.toml","utf8");if(a.includes("TRENDOS_T12_NATIVE_CLOSE_ARCHIVE_V1_ENABLED")||b!==a.replace("TRENDOS_EMPLOYEE_AUTH_NATIVE_ONLY_V1 = \"true\"","TRENDOS_EMPLOYEE_AUTH_NATIVE_ONLY_V1 = \"true\"\n# Owner-approved safe whole-order archive, restored after deployment drift.\nTRENDOS_T12_NATIVE_CLOSE_ARCHIVE_V1_ENABLED = \"true\""))throw Error("Unexpected config change")'
+          node --test --no-warnings tests/t12_native_close_archive_v1.test.mjs
+          node tests/frontend_order_status_ux_02cv.test.mjs
+          echo ONLY_ARCHIVE_FLAG_AND_GUARD_TESTS=PASS
+      - name: Pinned Wrangler
+        run: npm install --no-save wrangler@4.33.2
+      - name: Current lease and D1 guard metadata readback; no migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >/tmp/restore-archive-helpers <<'BASH'
+          version(){
+            curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$1/deployments" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const j=JSON.parse(s),a=Array.isArray(j.result)?j.result:j.result?.deployments||[],v=a[0]?.versions||[];if(!j.success||v.length!==1||Number(v[0].percentage)!==100)process.exit(2);console.log(v[0].version_id)});'
+          }
+          lease(){ test "$(version "$1")" = "$2"; }
+          read_settings(){
+            curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/trendos-d1-api/settings" >"/tmp/b-settings-$1.json"
+            PHASE="$1" node <<'NODE'
+          const j=require('/tmp/b-settings-'+process.env.PHASE+'.json');if(!j.success||!Array.isArray(j.result?.bindings))process.exit(2);
+          const name='TRENDOS_T12_NATIVE_CLOSE_ARCHIVE_V1_ENABLED',a=j.result.bindings.filter(x=>x.name===name);
+          if(process.env.PHASE==='before'&&a.length)throw Error('Archive flag not absent; stop');
+          if(process.env.PHASE==='after'&&(a.length!==1||a[0].type!=='plain_text'||a[0].text!=='true'))throw Error('Archive flag not ON after restore');
+          const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+          const v={bindings:j.result.bindings.filter(x=>x.name!==name).map(canon).sort((x,y)=>String(x.name).localeCompare(String(y.name))),compatibility_date:j.result.compatibility_date,compatibility_flags:(j.result.compatibility_flags||[]).slice().sort()};
+          console.log(require('crypto').createHash('sha256').update(JSON.stringify(canon(v))).digest('hex'));
+          NODE
+          }
+          guard(){
+            npx wrangler d1 execute trendos-main --remote --config cloudflare-d1/wrangler.toml --json --command "SELECT mode,(SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'trg_t12_native_archive_v1_%') AS n FROM t12_native_archive_guard_control_v1 WHERE singleton=1" >/tmp/archive-guard.json
+            node -e 'const x=require("/tmp/archive-guard.json"),r=(Array.isArray(x)?x:[x]).flatMap(z=>z.results||[])[0]||{};if(r.mode!=="GUARDED"||Number(r.n)!==12)throw Error("Archive protection not armed: no deploy");console.log("D1_GUARD_12_ACTIVE=PASS")'
+          }
+          health(){
+            curl -fsS "$BACKEND_URL/v1/employee/core/health?archiveProbe=1" >/tmp/core-guard.json
+            curl -fsS "$BACKEND_URL/v1/employee/auth/health" >/tmp/guard-auth.json
+            PHASE="$1" node -e 'const c=require("/tmp/core-guard.json"),a=require("/tmp/guard-auth.json");if(c.mode!=="GENERAL"||!c.schemaReady||a.mode!=="NATIVE"||!a.nativeOnly)throw Error("Native core/auth unsafe");if(process.env.PHASE==="after"&&(!c.archiveProbe||c.archiveProbe.available!==true||c.archiveProbe.eligibleOrders!==undefined))throw Error("Archive count availability or privacy failed");console.log("CORE_AUTH_"+process.env.PHASE.toUpperCase()+"=PASS")'
+          }
+          BASH
+          source /tmp/restore-archive-helpers
+          lease trendos-d1-api "$PRE_BACKEND"
+          lease trendos-ui "$PRE_UI"
+          guard
+          read_settings before >/tmp/other-settings-before
+          health before
+          npx wrangler deploy --dry-run --config cloudflare-d1/wrangler.toml --outdir /tmp/archive-backend-dry >/tmp/archive-backend-dry.log
+          echo D1_GUARD_READ_ONLY_AND_FLAG_DRY_RUN=PASS
+      - name: Restore flag only; verify atomic archive guard, no order changes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          source /tmp/restore-archive-helpers
+          new=""
+          extract(){ grep -iE 'Current Version ID:' /tmp/archive-flag-deploy.log | grep -Eo '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}' | tail -1; }
+          rollback(){
+            rc=$?;trap - ERR;set +e
+            [ -n "$new" ] || new="$(extract 2>/dev/null)"
+            if [ -n "$new" ] && [ "$(version trendos-d1-api || true)" = "$new" ]; then
+              npx wrangler rollback "$PRE_BACKEND" --config cloudflare-d1/wrangler.toml --message 'Archive flag restore postflight failed' >/tmp/archive-flag-rollback.log && lease trendos-d1-api "$PRE_BACKEND" && echo VERIFIED_ROLLBACK=YES || echo ROLLBACK_NEEDS_REVIEW=YES
+            else echo NO_ROLLBACK_WITHOUT_OWNED_VERSION=YES; fi
+            exit "$rc"
+          }
+          trap rollback ERR
+          lease trendos-d1-api "$PRE_BACKEND"
+          lease trendos-ui "$PRE_UI"
+          guard
+          npx wrangler deploy --config cloudflare-d1/wrangler.toml >/tmp/archive-flag-deploy.log
+          new="$(extract)"
+          test -n "$new" && test "$new" != "$PRE_BACKEND"
+          lease trendos-d1-api "$new"
+          lease trendos-ui "$PRE_UI"
+          read_settings after >/tmp/other-settings-after
+          cmp /tmp/other-settings-before /tmp/other-settings-after
+          guard
+          health after
+          trap - ERR
+          echo "NEW_ARCHIVE_GUARDED_BACKEND_VERSION=$new"
+          echo RESTORED_ARCHIVE_FLAG_ONLY_UI_UNCHANGED_NO_D1_MUTATIONS=PASS
