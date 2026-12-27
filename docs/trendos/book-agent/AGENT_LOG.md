@@ -767,3 +767,6 @@
 
 ## 2026-12-27 / OWNER-DASH-20261227-01
 - Owner requested drill-down and archive UI, release and record; PR361 candidate `2608fc7bec5a677213a455326e7e7e9336ad0d6a`, 5/5 original local tests; initial 3 CI failures on 02CV + prior Integrity failure; requalification and GET-only preflight pending. Master appended, frozen catalog untouched. Zero Google/book migration requested; finance retirement scope needs precise inventory, no destructive work.
+
+## 2026-12-27 / OWNER-DASH-20261227-02
+- Live release #52085535020 PASS, 46 assets/settings verified and real read-only ready/delivered navigation passed. Archive reader still legacy bridge error; track OWNER-DASH-20261227-02. Owner confirmed new Windows authority, PR364 old web retirement candidate tested not deployed. Zero Google PR362/363 and copy-only book candidate progress, no customer data/finance deletion or book cutover.

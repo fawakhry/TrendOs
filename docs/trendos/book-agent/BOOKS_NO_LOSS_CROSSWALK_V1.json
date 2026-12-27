@@ -19599,5 +19599,28 @@
     "owner_requested_unfinished_projects": "ZERO_GOOGLE_AND_BOOK_MIGRATION",
     "privacy": "NO_CUSTOMER_DATA_COPIED",
     "final_cutover": "NO_GO"
+  },
+  "owner_dashboard_live_release_and_windows_authority_20261227": {
+    "date": "2026-12-27",
+    "entry": "ENTRY694-LEDGER-EVENT-20261227-02",
+    "dashboard_live_run": 52085535020,
+    "qualified_preflight": 52085269944,
+    "source_commit": "815cfdabf66f75e80fcc3f372d48761a3514ba89",
+    "backend_version": "41b6c603-a4fa-4893-99b0-c0d10deaf784",
+    "ui_version": "80b93651-7ef9-49c1-b133-6964b607fa19",
+    "authenticated_ready_drilldown": "PASS_11_LINES_3_PAGES",
+    "delivered_drilldown": "PASS_702_PAGES",
+    "archive_display": "OPEN_LEGACY_BRIDGE_ERROR",
+    "actual_order_mutations": 0,
+    "windows_new_authority": "OWNER_CONFIRMED",
+    "legacy_web_retirement_pr": 364,
+    "zero_google_prs": [
+      362,
+      363
+    ],
+    "book_copy_only_candidate": "82d7e4db57ecba40e27cf30a8a0fb78bad85f4bb",
+    "old_master": "ACTIVE_WRITE",
+    "catalog": "FROZEN_MIGRATION_ONLY",
+    "book_cutover": "NO_GO"
   }
 }
