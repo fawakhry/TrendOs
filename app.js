@@ -4425,10 +4425,27 @@ Trend Mall`;
     if ($("tableSearch")) $("tableSearch").value = "";
     if (state.rowsFilterTimer) clearTimeout(state.rowsFilterTimer);
     state.rowsFilterTimer = null;
+    state.queueDrilldownScreen = state.screen;
     state.currentPage = 1;
     const panel = $("screenTitle");
     if (panel && panel.scrollIntoView) panel.scrollIntoView({behavior:"smooth",block:"start"});
     await loadRows(true);
+  }
+
+  function refreshQueueDrilldownAfterSave() {
+    // Preserve the existing instant-save behavior on ordinary screens.
+    // Only dashboard drill-down with a server page needs an extra read after save.
+    if (state.queueDrilldownScreen !== state.screen) return;
+    if (!state.serverPaging.enabled) {
+      if (state.dashboard) renderDashboard(state.dashboard);
+      return;
+    }
+    const screen = state.screen;
+    const serial = state.queueRowsSerial;
+    setTimeout(function() {
+      if (state.screen === screen && state.queueRowsSerial === serial && !queueFilterBusy() && !state.editing)
+        loadRows(true);
+    }, 0);
   }
 
   function bindQueueDashboardCards(root) {
@@ -5628,9 +5645,8 @@ Trend Mall`;
       // state immediately so hidden statuses disappear without waiting for another
       // Apps Script page read. A later manual/qualified refresh remains authoritative.
       applyFiltersAndRender(false);
-      setLoading("تم حفظ التعديل.");
-      // Re-read the same filter so the next matching row and the authoritative counts appear.
-      await loadRows(true);
+      setLoading("تم حفظ التعديل في الشيت.");
+      refreshQueueDrilldownAfterSave();
       setTimeout(function () { btn.textContent = "حفظ"; }, 900);
     } catch (err) {
       alert(err.message || "خطأ أثناء الحفظ.");

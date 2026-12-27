@@ -64,3 +64,17 @@ test("delivery guarded and read response freshness enforced; old click handlers 
  assert.ok(app.includes('if (!stillCurrent()) return;'));
  assert.ok(app.includes("closest('[data-queue-filter]')"));
 });
+
+test("status save preserves instant legacy render; only active server drill-down schedules readback",()=>{
+ const block=app.slice(app.indexOf("  function refreshQueueDrilldownAfterSave()"),app.indexOf("  function bindQueueDashboardCards(root)"));
+ const state={screen:"print",serverPaging:{enabled:true},queueRowsSerial:1};let reads=0,local=0;
+ const scheduled=[];
+ const refresh=new Function("state","setTimeout","queueFilterBusy","loadRows","renderDashboard",block+"\nreturn refreshQueueDrilldownAfterSave;")(state,fn=>scheduled.push(fn),()=>false,()=>{reads++},()=>{local++});
+ refresh();assert.equal(scheduled.length,0);
+ state.queueDrilldownScreen="print";refresh();assert.equal(scheduled.length,1);scheduled.shift()();assert.equal(reads,1);
+ refresh();state.queueRowsSerial++;scheduled.shift()();assert.equal(reads,1);
+ state.serverPaging.enabled=false;state.dashboard={};refresh();assert.equal(local,1);
+ const save=app.slice(app.indexOf("async function saveLine(row, tr)"),app.indexOf("\n  function ",app.indexOf("async function saveLine(row, tr)")+1));
+ assert.doesNotMatch(save,/loadRows\(true\);/);
+ assert.match(save,/refreshQueueDrilldownAfterSave\(\);/);
+});
