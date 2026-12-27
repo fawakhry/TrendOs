@@ -1804,3 +1804,10 @@ button.v1857-activate-btn{background:#16a34a!important;color:#fff!important;bord
 .trend-pager{justify-content:center;margin-top:10px}
 .trend-master-panel .danger-text{color:#b91c1c;font-weight:900}
 @media(max-width:900px){.trend-master-grid{grid-template-columns:1fr}}
+
+/* Owner dashboard: keyboard-operable drill-down cards and shortcuts. */
+button[data-queue-filter]{cursor:pointer;text-align:start;touch-action:manipulation;}
+button[data-queue-filter]:focus-visible{outline:3px solid #2563eb;outline-offset:3px;}
+button[data-queue-filter]:hover{border-color:#2563eb;}
+button.stat-chip[data-queue-filter]{padding:6px 10px;font-size:inherit;}
+.queue-archive-order{white-space:normal;}

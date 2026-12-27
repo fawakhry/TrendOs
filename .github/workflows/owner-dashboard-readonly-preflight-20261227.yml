@@ -1,0 +1,77 @@
+name: Owner Dashboard - Scoped Read-only Release Preflight
+on:
+  push:
+    branches: [candidate/owner-dashboard-queue-drilldown-20261227]
+    paths: ['.github/workflows/owner-dashboard-readonly-preflight-20261227.yml']
+permissions: {contents: read}
+concurrency:
+  group: trendos-t12-work-queue-owner-live-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BASE: ddbdb3c5e53550fee90e3e5972a28603285f34ea
+      PRE_BACKEND: 345d6b59-1fb5-4104-a944-e11c580bf81f
+      PRE_UI: 837d825f-6a8d-4fed-bab1-5e74c9e0a62e
+      UI_URL: https://trendos-ui.trendmall-contact.workers.dev
+      BACKEND_URL: https://trendos-d1-api.trendmall-contact.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Candidate tests and exact code-only delta
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git diff --name-only "$BASE" HEAD -- cloudflare-d1 >/tmp/worker-diff
+          printf '%s\n' cloudflare-d1/src/edge-orders-read-02cr-canary.mjs > /tmp/allowed-worker
+          diff -u /tmp/allowed-worker /tmp/worker-diff
+          node --check app.js
+          node --check employee-api-dispatcher-v1.js
+          node --test tests/owner_dashboard_drilldown.test.cjs
+          node --test tests/operational_queue_delivery_ascending_v1.test.mjs
+          node --test tests/operational_queue_print_laser_v1.test.mjs
+          node tests/frontend_order_status_ux_02cv.test.mjs
+      - name: Read-only current version and changed-asset parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          for name in trendos-d1-api trendos-ui; do
+            if [ "$name" = trendos-ui ]; then expected="$PRE_UI"; else expected="$PRE_BACKEND"; fi
+            curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$name/deployments" >"/tmp/live-$name.json"
+            NAME="$name" EXPECTED="$expected" node <<'NODE'
+          const x=require('/tmp/live-'+process.env.NAME+'.json'),a=Array.isArray(x.result)?x.result:x.result?.deployments||[],v=a[0]?.versions||[];
+          if(!x.success||v.length!==1||Number(v[0].percentage)!==100)throw Error('Unqualified active deployment');
+          console.log('CURRENT_WORKER_VERSION='+process.env.NAME+' '+v[0].version_id);
+          if(v[0].version_id!==process.env.EXPECTED)throw Error('Live version drift; do not deploy on stale base');
+          NODE
+          done
+          mkdir -p /tmp/dashboard-base-assets
+          mismatch=0
+          for asset in app.js index.html styles.css employee-api-dispatcher-v1.js; do
+            curl -fLsS --max-time 30 "$UI_URL/$asset?owner-preflight=$GITHUB_SHA" -o "/tmp/dashboard-base-assets/$asset"
+            git show "$BASE:$asset" >"/tmp/dashboard-base-assets/$asset.source"
+            if cmp -s "/tmp/dashboard-base-assets/$asset" "/tmp/dashboard-base-assets/$asset.source"; then
+              echo "LIVE_ASSET_MATCH=$asset"
+            else
+              echo "LIVE_ASSET_DRIFT=$asset"
+              sha256sum "/tmp/dashboard-base-assets/$asset" "/tmp/dashboard-base-assets/$asset.source"
+              mismatch=1
+            fi
+          done
+          curl -fsS "$BACKEND_URL/v1/employee/core/health" >/tmp/core-before.json
+          curl -fsS "$BACKEND_URL/v1/employee/auth/health" >/tmp/auth-before.json
+          node <<'NODE'
+          const c=require('/tmp/core-before.json'),a=require('/tmp/auth-before.json');
+          if(c.mode!=='GENERAL'||c.schemaReady!==true||a.mode!=='NATIVE'||!a.nativeOnly)throw Error('Core or Auth control drift');
+          console.log('NATIVE_CORE_AUTH=PASS');
+          console.log('NATIVE_ARCHIVE_ACTION_ADVERTISED='+String(Array.isArray(c.actions)&&c.actions.includes('closeAndArchiveT12OrderV1')));
+          NODE
+          test "$mismatch" = 0
+          echo READ_ONLY_PREFLIGHT_NO_DEPLOY_NO_DATA_MUTATIONS=PASS

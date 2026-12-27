@@ -48,7 +48,7 @@
 
   // حالات لا تظهر في شاشة التشغيل بعد حفظها.
   // تفضل موجودة في الشيت للتاريخ والمتابعة، لكنها تختفي من شاشة المستخدمين.
-  const HIDDEN_FROM_USER_SCREENS = ["جاهز للاستلام", "تم التسليم", "مكرر", "تم التنفيذ", "جاهز للطباعة", "ملغى"];
+  const HIDDEN_FROM_USER_SCREENS = ["جاهز للاستلام", "في قسم التسليمات", "تم التسليم", "مكرر", "تم التنفيذ", "جاهز للطباعة", "ملغى", "ملغي"];
   const PROOF_REVIEW_TEXT = "المراجعة مسئولية العميل والمكان غير مسئول عن اى اخطاء إملائية\nالبروفة مبعوته للمراجعه !!\nلو سمحت المراجعة جيدا على الشكل و البيانات بشكل دقيق قبل الرد على البروفة\nفى إنتظار حضرتك .....";
   const PRIORITY_RANK = { "عاجل": 0, "VIP": 0, "عادي": 1, "": 1, "مؤجل": 2 };
 
@@ -4377,8 +4377,85 @@ Trend Mall`;
     }
   }
 
-  function dashboardItem(label, value, cls) {
-    return '<div class="dash-item ' + (cls || '') + '"><span>' + escapeHtml(label) + '</span><b>' + escapeHtml(value == null ? 0 : value) + '</b></div>';
+  // Owner dashboard drill-down: one filter action, one canonical read, no writes.
+  function queueFilterSpec(kind) {
+    const map = {
+      open: ["__ACTIVE__", "", ""], all: ["", "", ""],
+      today: ["__TODAY_WORK__", "", ""], overdue: ["__OVERDUE__", "", ""],
+      ready: ["__READY_PICKUP__", "", ""], deliveredToday: ["__DELIVERED_TODAY__", "", ""],
+      delivered: ["تم التسليم", "", ""], urgent: ["__ACTIVE__", "__URGENT__", ""],
+      normal: ["__ACTIVE__", "__NORMAL__", ""], debt: ["__DEBT__", "", ""],
+      heat: ["__ACTIVE__", "", "only"], fly: ["__FLY_PRINT__", "", ""],
+      cancelled: ["__CANCELLED__", "", ""], stopped: ["متوقف", "", ""]
+    };
+    return Object.prototype.hasOwnProperty.call(map, kind) ? map[kind] : null;
+  }
+
+  function dashboardItem(label, value, cls, kind) {
+    const body = '<span>' + escapeHtml(label) + '</span><b>' + escapeHtml(value == null ? 0 : value) + '</b>';
+    return kind
+      ? '<button type="button" class="dash-item ' + (cls || '') + '" data-queue-filter="' + escapeHtml(kind) +
+        '" title="عرض الأوردرات المطابقة" aria-label="' + escapeHtml(label + " — عرض الأوردرات") + '">' + body + '</button>'
+      : '<div class="dash-item ' + (cls || '') + '">' + body + '</div>';
+  }
+
+  function queueFilterBusy() {
+    return state.saving || state.bulkStatusSaving || state.archiveDeliveredSaving || state.queueOrderArchiveBusy;
+  }
+
+  async function openQueueDashboardFilter(kind) {
+    if (!state.user || queueFilterBusy()) return;
+    if (state.editing && !confirm("فيه تعديل غير محفوظ. ترك التعديل وفتح قائمة جديدة؟")) return;
+    state.editing = false;
+    if (kind === "archive") {
+      state.archivePage = 1; state.archiveQuery = "";
+      if ($("archiveSearch")) $("archiveSearch").value = "";
+      const archive = $("archiveOrdersList");
+      if (archive && archive.scrollIntoView) archive.scrollIntoView({behavior:"smooth",block:"center"});
+      await loadTrendMasterCenter(true);
+      return;
+    }
+    const spec = queueFilterSpec(kind);
+    if (!spec || (kind === "fly" && state.screen !== "print")) return;
+    const controls = ["statusFilter", "priorityFilter", "heatPressFilter"].map($);
+    if (controls.some((el,i) => !el || !Array.from(el.options || []).some(o => o.value === spec[i]))) {
+      setLoading("فلتر الأوردر غير متاح في النسخة الحالية.", true); return;
+    }
+    controls.forEach((el,i) => { el.value = spec[i]; });
+    if ($("tableSearch")) $("tableSearch").value = "";
+    if (state.rowsFilterTimer) clearTimeout(state.rowsFilterTimer);
+    state.rowsFilterTimer = null;
+    state.queueDrilldownScreen = state.screen;
+    state.currentPage = 1;
+    const panel = $("screenTitle");
+    if (panel && panel.scrollIntoView) panel.scrollIntoView({behavior:"smooth",block:"start"});
+    await loadRows(true);
+  }
+
+  function refreshQueueDrilldownAfterSave() {
+    // Preserve the existing instant-save behavior on ordinary screens.
+    // Only dashboard drill-down with a server page needs an extra read after save.
+    if (state.queueDrilldownScreen !== state.screen) return;
+    if (!state.serverPaging.enabled) {
+      if (state.dashboard) renderDashboard(state.dashboard);
+      return;
+    }
+    const screen = state.screen;
+    const serial = state.queueRowsSerial;
+    setTimeout(function() {
+      if (state.screen === screen && state.queueRowsSerial === serial && !queueFilterBusy() && !state.editing)
+        loadRows(true);
+    }, 0);
+  }
+
+  function bindQueueDashboardCards(root) {
+    if (!root) return;
+    Array.from(root.querySelectorAll("button[data-queue-filter]")).forEach(function(btn) {
+      btn.addEventListener("click", function(ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        openQueueDashboardFilter(btn.dataset.queueFilter);
+      });
+    });
   }
 
   function renderDashboard(d) {
@@ -4392,22 +4469,39 @@ Trend Mall`;
     const score = d.performanceScore == null ? 0 : d.performanceScore;
     const completion = d.completionPercent == null ? 0 : d.completionPercent;
     const timeScore = d.timeScore == null ? 0 : d.timeScore;
+    // Prefer the current screen's complete active-summary counts. Older dashboard
+    // aggregates can be cross-screen or historical; never use them as write scope.
+    const summary = state.queueRowsScreen === state.screen && state.serverPaging.enabled ? state.activeSummaryCounts : null;
+    const statusCounts = state.queueRowsScreen === state.screen && state.serverPaging.enabled ? state.serverStatusCounts : null;
+    const localRows = state.queueRowsScreen === state.screen && !state.serverPaging.enabled ? state.rows : null;
+    const active = localRows ? localRows.filter(r=>!isHiddenFromUserScreens(r.status)) : null;
+    const count = (key, fallback, localPredicate) => summary && summary[key] != null ? summary[key] :
+      active ? active.filter(localPredicate).length : fallback == null ? "عرض" : fallback;
+    const readyStatuses = ["جاهز للاستلام","في قسم التسليمات","تم التنفيذ"];
+    const readyCount = statusCounts && Object.keys(statusCounts).length
+      ? readyStatuses.reduce((sum,k)=>sum+Number(statusCounts[k]||0),0)
+      : localRows ? localRows.filter(r=>readyStatuses.includes(text(r.status))).length : d.readyForPickup;
     grid.innerHTML =
       '<div class="dash-note">متابعة ' + escapeHtml(deptName) + ' — شغل اليوم = الأوردرات المستلمة أمس والمفروض تتسلم بكرة.</div>' +
       dashboardItem("تقييم القسم", score + "%", score >= 80 ? "done" : (score >= 50 ? "ready" : "danger")) +
       dashboardItem("إنجاز الشغل", completion + "%", "done") +
       dashboardItem("تقييم الوقت", timeScore + "%", timeScore >= 80 ? "done" : "danger") +
-      dashboardItem("شغل اليوم", todayWork, "todaywork") +
-      dashboardItem("بنود شغل اليوم", todayLines, "") +
-      dashboardItem("أوردرات شغل اليوم", todayOrders, "") +
-      dashboardItem("متأخر", d.overdue || 0, "danger") +
-      dashboardItem("تم التسليم اليوم", d.deliveredToday || 0, "done") +
-      dashboardItem("جاهز للاستلام", d.readyForPickup || 0, "ready") +
-      dashboardItem("عاجل مفتوح", d.urgent || 0, "urgent") +
-      dashboardItem("عادي مفتوح", d.normal || 0, "") +
-      dashboardItem("إجمالي مفتوح", d.activeOrders || 0, "") +
-      dashboardItem("مديونية", d.debtOrders || 0, "danger") +
-      dashboardItem("مكبس حراري", d.heatPress || byDept["مكبس"] || 0, "press");
+      dashboardItem("شغل اليوم", todayWork, "todaywork", "today") +
+      dashboardItem("بنود شغل اليوم", todayLines, "", "today") +
+      dashboardItem("أوردرات شغل اليوم", todayOrders, "", "today") +
+      dashboardItem("متأخر", count("overdue", d.overdue, isOverdueRow), "danger", "overdue") +
+      dashboardItem("تم التسليم اليوم", d.deliveredToday || 0, "done", "deliveredToday") +
+      dashboardItem("جاهز للاستلام", readyCount == null ? "عرض" : readyCount, "ready", "ready") +
+      dashboardItem("عاجل مفتوح", count("urgent", d.urgent, r=>["عاجل","VIP"].includes(text(r.priority))), "urgent", "urgent") +
+      dashboardItem("عادي مفتوح", count("normal", d.normal, r=>["عادي",""].includes(text(r.priority))), "", "normal") +
+      dashboardItem("إجمالي مفتوح", count("total", d.activeOrders, ()=>true), "", "open") +
+      dashboardItem("مديونية", d.debtOrders || 0, "danger", "debt") +
+      dashboardItem("مكبس حراري", count("heatPress", d.heatPress || byDept["مكبس"], r=>isHeatPress(r.heatPress||r.press||r.isPress)), "press", "heat") +
+      dashboardItem("تم التسليم", "عرض الكل", "done", "delivered") +
+      dashboardItem("كل الحالات", "عرض الكل", "", "all") +
+      dashboardItem("الأرشيف", "عرض الكل", "done", "archive") +
+      (state.screen === "print" ? dashboardItem("طباعة على الطاير", "عرض الكل", "urgent", "fly") : "");
+    bindQueueDashboardCards(grid);
   }
 
   function toggleTrendMasterCenter() {
@@ -4428,10 +4522,11 @@ Trend Mall`;
     const summary = $("trendMasterSummary");
     if (summary) summary.innerHTML =
       dashboardItem("بنود التشغيل", system.activeLines || 0, "") +
-      dashboardItem("بنود الأرشيف", system.archivedLines || 0, "done") +
+      dashboardItem("بنود الأرشيف", system.archivedLines == null ? "غير متاح" : system.archivedLines, "done", "archive") +
       dashboardItem("تحميل الصفحات", system.pagingEnabled ? "مفعّل" : "غير مفعّل", system.pagingEnabled ? "done" : "danger") +
       dashboardItem("سياسة التسليم", system.invoicePaymentRequired === false ? "مفتوح عدا قائمة المنع" : "حسب الحساب", "done") +
       dashboardItem("خصم المخزون", system.stockAutoDeduct || "-", "ready");
+    bindQueueDashboardCards(summary);
 
     ["runTrendAutomationBtn", "installTrendAutomationBtn"].forEach(function(id){ const el=$(id); if(el) el.classList.toggle("hidden", !permissions.canRunAutomation); });
     const closeBtn = $("runAccountingCloseBtn"); if (closeBtn) closeBtn.classList.toggle("hidden", !permissions.canCloseDay);
@@ -4749,7 +4844,10 @@ Trend Mall`;
   }
 
   async function loadRows(force) {
-    if (!force && (state.saving || state.editing || state.bulkStatusSaving || state.archiveDeliveredSaving)) return;
+    if (!force && (state.saving || state.editing || state.bulkStatusSaving || state.archiveDeliveredSaving || state.queueOrderArchiveBusy)) return;
+    const requestSerial = state.queueRowsSerial = (state.queueRowsSerial || 0) + 1;
+    const requestScreen = state.screen;
+    const stillCurrent = () => state.queueRowsSerial === requestSerial && requestScreen === state.screen;
 
     setLoading("جاري تحميل الأوردرات...");
     try {
@@ -4762,6 +4860,7 @@ Trend Mall`;
         priorityFilter: ($("priorityFilter") || {}).value || "",
         heatPressFilter: ($("heatPressFilter") || {}).value || ""
       }));
+      if (!stillCurrent()) return;
       if (!res.success) {
         // Data/read failures must never destroy the employee browser session.
         // Authentication is revoked only by explicit logout/password flows.
@@ -4799,9 +4898,11 @@ Trend Mall`;
             code: (archiveCountError && archiveCountError.code) || "archive-count-network-error" };
         }
       }
+      if (!stillCurrent()) return;
       if (currentScreen === state.screen)
         state.archiveEligibility = eligibility || { available: false, code: "archive-count-unavailable" };
-      if (res.activeSummaryCounts && typeof res.activeSummaryCounts === "object") state.activeSummaryCounts = res.activeSummaryCounts;
+      state.activeSummaryCounts = res.activeSummaryCounts && typeof res.activeSummaryCounts === "object" ? res.activeSummaryCounts : null;
+      state.queueRowsScreen = currentScreen;
       if (!state.bulkStatusSaving) state.bulkStatusRequestId = "";
       if (!state.archiveDeliveredSaving) state.archiveDeliveredRequestId = "";
       if (res.dashboard) {
@@ -4814,6 +4915,7 @@ Trend Mall`;
       applyFiltersAndRender();
       setLoading("آخر تحديث: " + new Date().toLocaleTimeString("ar-EG"));
     } catch (err) {
+      if (!stillCurrent()) return;
       state.archiveEligibility = { available: false, code: "orders-load-exception" };
       updateBulkStatusCount();
       setLoading(err.message || "خطأ في التحميل.", true);
@@ -5114,6 +5216,7 @@ Trend Mall`;
       else if (status === "__DELIVERED_TODAY__" && !isDeliveredTodayRow(r)) return false;
       else if (status === "__READY_PICKUP__" && ["جاهز للاستلام", "في قسم التسليمات", "تم التنفيذ"].indexOf(text(r.status)) === -1) return false;
       else if (status === "__DEBT__" && !hasDebt(r)) return false;
+      else if (status === "__FLY_PRINT__" && (state.screen !== "print" || isHiddenFromUserScreens(r.status) || !isFlyPrint(r.flyPrint || r.quickPrint || r.fastPrint || r["طباعة على الطاير"]))) return false;
       else if (status === "__CANCELLED__" && ["ملغي", "ملغى"].indexOf(text(r.status)) === -1) return false;
       else if (status && status.indexOf("__") !== 0) {
         // عند اختيار حالة محددة مثل ملغى أو جاهز للاستلام نعرضها حتى لو مخفية من الشاشة اليومية.
@@ -5125,7 +5228,9 @@ Trend Mall`;
       // status === "" يعني كل الحالات فعلًا، بما فيها الجاهز والمنفذ والمسلم.
 
       if (priority === "__ACTIVE__" && !isActiveDefaultPriority(r.priority)) return false;
-      if (priority && priority !== "__ACTIVE__" && text(r.priority) !== priority) return false;
+      if (priority === "__URGENT__" && !["عاجل","VIP"].includes(text(r.priority))) return false;
+      if (priority === "__NORMAL__" && !["عادي",""].includes(text(r.priority))) return false;
+      if (priority && !["__ACTIVE__","__URGENT__","__NORMAL__"].includes(priority) && text(r.priority) !== priority) return false;
       return true;
     }).sort(compareOperationalWork);
 
@@ -5183,16 +5288,14 @@ Trend Mall`;
     const heatPress = summary ? Number(summary.heatPress || 0) : rows.filter(function (r) { return isHeatPress(r.heatPress || r.press || r.isPress || r["مكبس"] || r["مكبس حراري"]); }).length;
     const cancelled = summary ? Number(summary.cancelled || 0) : rows.filter(function (r) { return text(r.status) === "ملغى"; }).length;
     const flyPrint = state.screen === "print" ? (summary ? Number(summary.flyPrint || 0) : rows.filter(r => isFlyPrint(r.flyPrint || r.quickPrint || r.fastPrint || r["طباعة على الطاير"] || r["طباعة ع الطاير"])).length) : 0;
+    const chip = (label,value,kind,cls) => '<button type="button" class="stat-chip ' + (cls||'') + '" data-queue-filter="' + kind + '">' + label + ': <b>' + value + '</b></button>';
     statsBar.innerHTML =
-      "<span class='stat-chip'>المعروض: <b>" + displayed + "</b></span>" +
-      "<span class='stat-chip blue'>عاجل: <b>" + urgent + "</b></span>" +
-      "<span class='stat-chip'>عادي: <b>" + normal + "</b></span>" +
-      "<span class='stat-chip red'>متأخرة: <b>" + overdue + "</b></span>" +
-      "<span class='stat-chip red'>مديونية: <b>" + debts + "</b></span>" +
-      "<span class='stat-chip red'>مكبس: <b>" + heatPress + "</b></span>" +
-      "<span class='stat-chip'>طباعة على الطاير: <b>" + flyPrint + "</b></span>" +
-      "<span class='stat-chip blue'>ملغي: <b>" + cancelled + "</b></span>" +
-      "<span class='stat-chip'>مشاكل/متوقف: <b>" + problem + "</b></span>";
+      chip("المعروض",displayed,"open","") + chip("عاجل",urgent,"urgent","blue") +
+      chip("عادي",normal,"normal","") + chip("متأخرة",overdue,"overdue","red") +
+      chip("مديونية",debts,"debt","red") + chip("مكبس",heatPress,"heat","red") +
+      (state.screen === "print" ? chip("طباعة على الطاير",flyPrint,"fly","") : "") +
+      chip("ملغي",cancelled,"cancelled","blue") + chip("مشاكل/متوقف",problem,"stopped","");
+    bindQueueDashboardCards(statsBar);
   }
 
   function compactOrderCell(r) {
@@ -5232,6 +5335,60 @@ Trend Mall`;
     return '<div class="badges-row"><span class="priority-pill">' + escapeHtml(r.priority || "-") + '</span>' + press + fly + cancelled + '</div>';
   }
 
+  function queueCanArchiveOrder(row) {
+    const role = text((state.user || {}).role).toLowerCase();
+    return ["admin","service"].includes(role) && !!text(row && row.orderId) &&
+      text(row.status) === "تم التسليم";
+  }
+
+  async function archiveQueueOrder(row, btn) {
+    if (!queueCanArchiveOrder(row) || queueFilterBusy()) return;
+    if (!confirm("أرشفة الأوردر " + text(row.orderId) +
+      " بعد التأكد على الخادم أن كل بنوده تم تسليمها؟ لن يتم تغيير الحسابات أو إرسال رسائل.")) return;
+    const orderId = text(row.orderId);
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(orderId)) {
+      setLoading("رقم الأوردر غير صالح للأرشفة.",true); return;
+    }
+    // Stable per-order idempotency key in this browser session. Never auto retry.
+    const key = "trendos_queue_archive_request:" + orderId;
+    let requestId;
+    try {
+      requestId = sessionStorage.getItem(key);
+      if (!requestId) {
+        requestId = "DASHARCH-" + orderId + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,11);
+        sessionStorage.setItem(key,requestId);
+      }
+    } catch (_) {
+      setLoading("لا يمكن حفظ مرجع إعادة المحاولة؛ الأرشفة متوقفة.",true); return;
+    }
+    state.queueOrderArchiveBusy = true;
+    btn.disabled = true;
+    try {
+      const result = await api("closeAndArchiveT12OrderV1", authParams({orderId,requestId}));
+      if (!result || !result.success || result.archived !== true || result.closed !== true ||
+          text(result.orderId) !== orderId || result.cloudNative !== true) {
+        const reason = text(result && result.code);
+        const messages = {
+          "native-order-not-all-delivered":"الأوردر لسه فيه بنود لم تُسلّم.",
+          "native-close-archive-off":"الأرشفة الفردية غير مفعّلة على الخادم.",
+          "native-archive-db-guard-not-armed":"حماية الأرشيف غير مفعلة، لم يتم التنفيذ.",
+          "native-order-not-found":"الأوردر ليس من المسار السحابي المؤهل.",
+          "native-order-partially-archived-review":"الأوردر مؤرشف جزئيًا ويحتاج مراجعة."
+        };
+        throw new Error(messages[reason] || ("تعذر تأكيد الأرشفة؛ راجع الأرشيف قبل إعادة المحاولة. " + reason));
+      }
+      try { sessionStorage.removeItem(key); } catch (_) {}
+      await loadRows(true);
+      setLoading("تمت أرشفة الأوردر " + orderId + " بعد التحقق من كل البنود.");
+    } catch (err) {
+      setLoading(err.message || "لم يتم تأكيد الأرشفة. راجع الأرشيف.",true);
+      alert(err.message || "لم يتم تأكيد الأرشفة.");
+    } finally {
+      state.queueOrderArchiveBusy = false;
+      btn.disabled = false;
+    }
+  }
+
   function renderTable(rows) {
     const table = $("ordersTable");
     const thead = table.querySelector("thead");
@@ -5264,7 +5421,8 @@ Trend Mall`;
         "<td class=\"work-cell\">" + compactWorkCell(r) + "</td>" +
         "<td class=\"status-cell\">" + statusBadges(r) + statusSelect(r.status) + "</td>" +
         "<td class=\"notes-cell\"><input class=\"row-notes\" value=\"" + escapeHtml(r.notes) + "\" placeholder=\"ملاحظات\"></td>" +
-        "<td class=\"actions-cell\">" + whatsappActions(r, i) + "<button class=\"primary save-line\" data-i=\"" + i + "\">حفظ</button></td>" +
+        "<td class=\"actions-cell\">" + whatsappActions(r, i) + "<button class=\"primary save-line\" data-i=\"" + i + "\">حفظ</button>" +
+        (queueCanArchiveOrder(r) ? "<button type=\"button\" class=\"ghost queue-archive-order\" data-i=\"" + i + "\">أرشفة الأوردر بالكامل</button>" : "") + "</td>" +
         "</tr>";
     }).join("");
 
@@ -5278,6 +5436,10 @@ Trend Mall`;
       btn.addEventListener("click", function () {
         saveLine(pageRows[Number(btn.dataset.i)], btn.closest("tr"));
       });
+    });
+
+    Array.prototype.forEach.call(tbody.querySelectorAll(".queue-archive-order"), function (btn) {
+      btn.addEventListener("click", function () { archiveQueueOrder(pageRows[Number(btn.dataset.i)],btn); });
     });
 
     Array.prototype.forEach.call(tbody.querySelectorAll(".wa-status"), function (btn) {
@@ -5377,7 +5539,9 @@ Trend Mall`;
   }
 
   function statusSelect(current) {
-    return '<select class="row-status">' + statuses.map(function (s) {
+    const currentText = text(current);
+    const choices = currentText && !statuses.includes(currentText) ? [currentText].concat(statuses) : statuses;
+    return '<select class="row-status">' + choices.map(function (s) {
       return '<option value="' + escapeHtml(s) + '"' + (text(current) === s ? " selected" : "") + '>' + escapeHtml(s) + '</option>';
     }).join("") + '</select>';
   }
@@ -5439,6 +5603,13 @@ Trend Mall`;
     const status = tr.querySelector(".row-status").value;
     const notes = tr.querySelector(".row-notes").value;
     const btn = tr.querySelector(".save-line");
+    if (queueFilterBusy()) return;
+    if (status === "تم التسليم" && text(row.status) !== status) {
+      if (row.deliveryDebtRestricted === true || row.deliveryDebtRestricted === "نعم") {
+        alert("التسليم ممنوع لهذا العميل؛ راجع الإدارة."); return;
+      }
+      if (!confirm("تأكيد تسليم البند " + text(row.lineId) + " من الأوردر " + text(row.orderId) + "؟")) return;
+    }
 
     state.saving = true;
     btn.disabled = true;
@@ -5475,6 +5646,7 @@ Trend Mall`;
       // Apps Script page read. A later manual/qualified refresh remains authoritative.
       applyFiltersAndRender(false);
       setLoading("تم حفظ التعديل في الشيت.");
+      refreshQueueDrilldownAfterSave();
       setTimeout(function () { btn.textContent = "حفظ"; }, 900);
     } catch (err) {
       alert(err.message || "خطأ أثناء الحفظ.");
@@ -8432,7 +8604,7 @@ Trend Mall`;
     const boxes = Array.prototype.slice.call(document.querySelectorAll(".quick-stats span,.stat-row span,.dashboard-stats span,.follow-stats span,.followup-stats span"));
     boxes.forEach(function (el) {
       const t = (el.textContent || "").trim();
-      if (!t) return;
+      if (!t || (el.closest && el.closest("[data-queue-filter]"))) return;
       let kind = "";
       if (t.indexOf("المعروض") !== -1 || t.indexOf("إجمالي") !== -1) kind = "all";
       else if (t.indexOf("عاجل") !== -1) kind = "urgent";
@@ -8887,7 +9059,7 @@ Trend Mall`;
   function makeStatClickable(){
     var nodes = Array.from(document.querySelectorAll('.stats *, #statsBar *, .pill, .badge, .stat, .quick-stat, .status-pill'));
     nodes.forEach(function(el){
-      if (!el || el.dataset.batch25FilterReady) return;
+      if (!el || el.dataset.batch25FilterReady || (el.closest && el.closest('[data-queue-filter]'))) return;
       var kind = kindFromText(el.textContent || '');
       if (!kind) return;
       el.dataset.batch25FilterReady = kind;
@@ -8915,7 +9087,7 @@ Trend Mall`;
     if(refresh && !qs('programUpdateBtn')){ var b=document.createElement('button'); b.id='programUpdateBtn'; b.className=refresh.className||'ghost'; b.textContent='تحديث البرنامج'; b.onclick=function(ev){ev&&ev.preventDefault(); hardRefresh();}; refresh.parentNode.insertBefore(b, refresh.nextSibling); }
     document.querySelectorAll('.version-badge').forEach(function(el){ if(/Patch|Batch|V1856/.test(el.textContent||'')) el.textContent='مطبعجي مصر V1896 - Debt + Catalog Hard Lock'; });
   }
-  document.addEventListener('click', function(ev){ var k=kindFromText((ev.target&&ev.target.textContent)||''); if(k && ev.target.closest && ev.target.closest('#statsBar,.stats,.quick-stats,.follow-stats')){ev.preventDefault(); applyFollowFilter(k);} }, true);
+  document.addEventListener('click', function(ev){ if(ev.target&&ev.target.closest&&ev.target.closest('[data-queue-filter]'))return; var k=kindFromText((ev.target&&ev.target.textContent)||''); if(k && ev.target.closest && ev.target.closest('#statsBar,.stats,.quick-stats,.follow-stats')){ev.preventDefault(); applyFollowFilter(k);} }, true);
   setTimeout(bindMain,300); setTimeout(bindMain,1500); /* V1879 no interval */
 })();
 

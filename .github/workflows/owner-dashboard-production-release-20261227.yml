@@ -1,0 +1,170 @@
+name: Owner Dashboard - Exact Production Release 20261227
+on:
+  push:
+    branches: [candidate/owner-dashboard-queue-drilldown-20261227]
+    paths: ['.github/workflows/owner-dashboard-production-release-20261227.yml']
+permissions: {contents: read}
+concurrency:
+  group: trendos-t12-work-queue-owner-live-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BASE: ddbdb3c5e53550fee90e3e5972a28603285f34ea
+      QUALIFIED: 8d0b8568ad6dd235b392b6713632c6f1fe390a3b
+      UI_MANIFEST_BASE: 2da755ca910b84911378c018d050cf806d8349d5
+      PRE_BACKEND: 345d6b59-1fb5-4104-a944-e11c580bf81f
+      PRE_UI: 837d825f-6a8d-4fed-bab1-5e74c9e0a62e
+      BACKEND_URL: https://trendos-d1-api.trendmall-contact.workers.dev
+      UI_URL: https://trendos-ui.trendmall-contact.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1,persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact candidate and code-only changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          git fetch --no-tags --depth=1 origin "$BASE" "$QUALIFIED" "$UI_MANIFEST_BASE"
+          git diff --name-only "$QUALIFIED" HEAD > /tmp/qualified-delta
+          printf '%s\n' '.github/workflows/owner-dashboard-production-release-20261227.yml' > /tmp/expected-delta
+          diff -u /tmp/expected-delta /tmp/qualified-delta
+          git diff --name-only "$BASE" HEAD -- cloudflare-d1 > /tmp/worker-delta
+          printf '%s\n' cloudflare-d1/src/edge-orders-read-02cr-canary.mjs >/tmp/worker-allowed
+          diff -u /tmp/worker-allowed /tmp/worker-delta
+          git diff --name-only "$BASE" HEAD -- app.js index.html styles.css employee-api-dispatcher-v1.js | sort >/tmp/ui-delta
+          printf '%s\n' app.js employee-api-dispatcher-v1.js index.html styles.css | sort >/tmp/ui-allowed
+          diff -u /tmp/ui-allowed /tmp/ui-delta
+          node --check app.js
+          node --check employee-api-dispatcher-v1.js
+          node --test tests/owner_dashboard_drilldown.test.cjs
+          node --test tests/operational_queue_delivery_ascending_v1.test.mjs
+          node --test tests/operational_queue_print_laser_v1.test.mjs
+          node tests/cloudflare_edge_orders_02cr_canary.test.mjs
+          node tests/frontend_order_status_ux_02cv.test.mjs
+          echo EXACT_QUALIFIED_CODE_ONLY_SCOPE=PASS
+      - name: Install previously qualified Wrangler
+        run: npm install --no-save wrangler@4.33.2
+      - name: Lease, preserve live assets and settings, dry-run
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >/tmp/owner-release-helpers <<'BASH'
+          version(){
+            local name="$1"
+            curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$name/deployments" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const j=JSON.parse(s),a=Array.isArray(j.result)?j.result:j.result?.deployments||[],v=a[0]?.versions||[];if(!j.success||v.length!==1||Number(v[0].percentage)!==100)process.exit(2);console.log(v[0].version_id)});'
+          }
+          lease(){ test "$(version "$1")" = "$2"; }
+          health(){
+            curl -fsS "$BACKEND_URL/v1/employee/core/health" > /tmp/owner-core.json
+            curl -fsS "$BACKEND_URL/v1/employee/auth/health" > /tmp/owner-auth.json
+            node -e 'const c=require("/tmp/owner-core.json"),a=require("/tmp/owner-auth.json");if(c.mode!=="GENERAL"||!c.schemaReady||a.mode!=="NATIVE"||!a.nativeOnly)process.exit(2);console.log("NATIVE_CORE_AUTH_HEALTH=PASS")'
+          }
+          settings(){
+            curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$1/settings" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const j=JSON.parse(s);if(!j.success||!Array.isArray(j.result?.bindings))process.exit(2);const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;const v={bindings:j.result.bindings.map(canon).sort((a,b)=>String(a.name).localeCompare(String(b.name))),compatibility_date:j.result.compatibility_date,compatibility_flags:(j.result.compatibility_flags||[]).slice().sort()};console.log(require("crypto").createHash("sha256").update(JSON.stringify(canon(v))).digest("hex"))});'
+          }
+          BASH
+          source /tmp/owner-release-helpers
+          lease trendos-d1-api "$PRE_BACKEND"
+          lease trendos-ui "$PRE_UI"
+          health
+          settings trendos-d1-api >/tmp/backend-settings-before
+          settings trendos-ui >/tmp/ui-settings-before
+          git ls-tree -r --name-only "$UI_MANIFEST_BASE" | grep -E '^[^/]+\.(html|js|css)$' >/tmp/ui-assets.txt
+          test "$(wc -l </tmp/ui-assets.txt)" = 46
+          mkdir -p cloudflare-d1/frontend-dist
+          while IFS= read -r asset; do
+            mime="$(curl -fLsS --max-time 30 --output "cloudflare-d1/frontend-dist/$asset" --write-out '%{content_type}' "$UI_URL/$asset?dashboard-copy=$GITHUB_SHA-$(date +%s%N)")"
+            case "$asset" in
+              *.js) case "$mime" in *javascript*|*ecmascript*) ;; *) echo BAD_JS_MIME;exit 20;; esac;;
+              *.html) case "$mime" in *html*) ;; *) echo BAD_HTML_MIME;exit 21;; esac;;
+              *.css) case "$mime" in *css*) ;; *) echo BAD_CSS_MIME;exit 22;; esac;;
+            esac
+            test -s "cloudflare-d1/frontend-dist/$asset"
+          done </tmp/ui-assets.txt
+          for asset in app.js index.html styles.css employee-api-dispatcher-v1.js; do
+            git show "$BASE:$asset" >"/tmp/base-$asset"
+            cmp "/tmp/base-$asset" "cloudflare-d1/frontend-dist/$asset"
+            cp "$asset" "cloudflare-d1/frontend-dist/$asset"
+          done
+          node --check cloudflare-d1/frontend-dist/app.js
+          node --check cloudflare-d1/frontend-dist/employee-api-dispatcher-v1.js
+          lease trendos-d1-api "$PRE_BACKEND"
+          lease trendos-ui "$PRE_UI"
+          npx wrangler deploy --dry-run --config cloudflare-d1/wrangler.toml --outdir /tmp/owner-backend-dry >/tmp/backend-dry.log
+          npx wrangler deploy --dry-run --config cloudflare-d1/wrangler.frontend.toml --outdir /tmp/owner-ui-dry >/tmp/ui-dry.log
+          echo 46_ASSETS_SNAPSHOT_ONLY_4_REPLACED_AND_DRY_RUNS=PASS
+      - name: Release with version-guarded rollback, no DB or flag changes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          source /tmp/owner-release-helpers
+          backend_new="" ; ui_new=""
+          uuid='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+          version_from_log(){ grep -iE 'Current Version ID:' "$1" | grep -Eo "$uuid" | tail -1; }
+          rollback_owned(){
+            local name="$1" prior="$2" ours="$3" config="$4"
+            if [ -n "$ours" ] && [ "$(version "$name" || true)" = "$ours" ]; then
+              npx wrangler rollback "$prior" --config "$config" --message "Owner dashboard release postflight failed" >/tmp/rollback-"$name".log && lease "$name" "$prior" && echo "ROLLBACK_VERIFIED=$name" || echo "ROLLBACK_NEEDS_REVIEW=$name"
+            else
+              echo "NO_ROLLBACK_WITHOUT_OWNED_ACTIVE_VERSION=$name"
+            fi
+          }
+          rollback(){
+            rc=$?
+            trap - ERR
+            set +e
+            [ -n "$ui_new" ] || ui_new="$(version_from_log /tmp/owner-ui-deploy.log 2>/dev/null)"
+            [ -n "$backend_new" ] || backend_new="$(version_from_log /tmp/owner-backend-deploy.log 2>/dev/null)"
+            rollback_owned trendos-ui "$PRE_UI" "$ui_new" cloudflare-d1/wrangler.frontend.toml
+            rollback_owned trendos-d1-api "$PRE_BACKEND" "$backend_new" cloudflare-d1/wrangler.toml
+            exit "$rc"
+          }
+          trap rollback ERR
+          lease trendos-d1-api "$PRE_BACKEND"
+          lease trendos-ui "$PRE_UI"
+          npx wrangler deploy --config cloudflare-d1/wrangler.toml >/tmp/owner-backend-deploy.log
+          backend_new="$(version_from_log /tmp/owner-backend-deploy.log)"
+          test -n "$backend_new" && test "$backend_new" != "$PRE_BACKEND"
+          lease trendos-d1-api "$backend_new"
+          settings trendos-d1-api >/tmp/backend-settings-after
+          cmp /tmp/backend-settings-before /tmp/backend-settings-after
+          health
+          http="$(curl -sS --max-time 30 -o /tmp/anon-orders.json -w '%{http_code}' "$BACKEND_URL/v1/edge/orders/02cr/page?screen=print")"
+          test "$http" = 401
+          lease trendos-ui "$PRE_UI"
+          for asset in app.js index.html styles.css employee-api-dispatcher-v1.js; do
+            curl -fLsS --max-time 30 "$UI_URL/$asset?dashboard-last=$GITHUB_SHA" -o "/tmp/last-$asset"
+            cmp "/tmp/base-$asset" "/tmp/last-$asset"
+          done
+          npx wrangler deploy --config cloudflare-d1/wrangler.frontend.toml >/tmp/owner-ui-deploy.log
+          ui_new="$(version_from_log /tmp/owner-ui-deploy.log)"
+          test -n "$ui_new" && test "$ui_new" != "$PRE_UI"
+          lease trendos-ui "$ui_new"
+          settings trendos-ui >/tmp/ui-settings-after
+          cmp /tmp/ui-settings-before /tmp/ui-settings-after
+          found=0
+          for n in $(seq 1 15); do
+            curl -fLsS --max-time 30 "$UI_URL/app.js?dashboard-new=$GITHUB_SHA-$n" -o /tmp/app-live-new.js || true
+            if cmp -s /tmp/app-live-new.js cloudflare-d1/frontend-dist/app.js; then found=1;break;fi
+            sleep 2
+          done
+          test "$found" = 1
+          while IFS= read -r asset; do
+            curl -fLsS --max-time 30 "$UI_URL/$asset?dashboard-post=$GITHUB_SHA" -o "/tmp/post-$asset"
+            cmp "/tmp/post-$asset" "cloudflare-d1/frontend-dist/$asset"
+          done </tmp/ui-assets.txt
+          health
+          lease trendos-d1-api "$backend_new"
+          lease trendos-ui "$ui_new"
+          trap - ERR
+          echo "NEW_BACKEND_VERSION=$backend_new"
+          echo "NEW_UI_VERSION=$ui_new"
+          echo EXACT_46_UI_ASSETS_VERIFIED_AND_SETTINGS_PRESERVED=PASS
+          echo PRODUCTION_CODE_RELEASE_VERIFIED_NO_DB_WRITES_NO_FLAG_CHANGES=PASS
