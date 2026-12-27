@@ -33,6 +33,9 @@ import {CUSTOMER_DRAFT_PREFLIGHT_STAGE_PATH_V0,handleCustomerDraftPreflightStage
 import {CUSTOMER_PRIVATE_R2_INTEGRITY_PATH_V0,handleCustomerPrivateR2IntegrityStageV0}
   from './private-r2-integrity-ro-v0.mjs';
 
+import {CUSTOMER_PRIVATE_FILE_STATUS_PATH_V0,handleCustomerPrivateFileStatusStageV0}
+  from './private-file-status-ro-v0.mjs';
+
 import {createCustomerStageDurableRateGateV0}
   from './login-throttle-v0.mjs';
 export {CustomerLoginThrottleStageV0}
@@ -66,7 +69,8 @@ function isCustomerStagePathV0(path){
   return PATHS.includes(path)||DRAFT_ITEM_STAGE_PATH_V0.test(path)||
     DRAFT_FILE_STAGE_PATH_V0.test(path)||
     CUSTOMER_DRAFT_PREFLIGHT_STAGE_PATH_V0.test(path)||
-    CUSTOMER_PRIVATE_R2_INTEGRITY_PATH_V0.test(path);
+    CUSTOMER_PRIVATE_R2_INTEGRITY_PATH_V0.test(path)||
+    CUSTOMER_PRIVATE_FILE_STATUS_PATH_V0.test(path);
 }
 export default {
   async fetch(request,env={}){
@@ -121,6 +125,8 @@ export default {
         return await handleCustomerDraftPreflightStageV0(request,env);
       if (CUSTOMER_PRIVATE_R2_INTEGRITY_PATH_V0.test(path))
         return await handleCustomerPrivateR2IntegrityStageV0(request,env);
+      if (CUSTOMER_PRIVATE_FILE_STATUS_PATH_V0.test(path))
+        return await handleCustomerPrivateFileStatusStageV0(request,env);
       return await handleCustomerNativeOrdersReadV0(request,env);
     }catch{
       // No data, password, DB error, tenant identifiers or stack leak.

@@ -3,7 +3,8 @@
  * Reuses Entry660 D1 HMAC sessions and Entry666 file+draft ownership;
  * migration 0040 requires immutable QUARANTINED status.
  * No R2 read, no file bytes, URL, object key, SHA, name, scanner clearance.
- * Not routed from Worker, no new public services or write permission.
+ * Routed ONLY by isolated Stage candidate; independent flag must be explicitly true.
+ * No new production routes, public services, or write permission.
  */
 import {fingerprintCustomerSessionV0,CUSTOMER_NATIVE_SESSION_LOOKUP_SQL_V0}
   from '../src/customer-portal-native-orders-v0.mjs';
@@ -138,7 +139,7 @@ export async function handleCustomerPrivateFileStatusStageV0(request,env={}){
   }),origin);
 }
 export const CUSTOMER_PRIVATE_FILE_STATUS_POLICY_V0=Object.freeze({
-  sourceOnly:true,defaultEnabled:false,workerEntryWired:false,
+  sourceOnly:true,defaultEnabled:false,workerEntryWired:true,
   returnsFileBytes:false,returnsFileUrls:false,readsR2:false,
   scanCompleted:false,printReleaseAuthorized:false,
   availableForCustomerProduction:false,
