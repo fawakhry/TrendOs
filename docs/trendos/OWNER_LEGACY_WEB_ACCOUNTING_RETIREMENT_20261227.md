@@ -1,0 +1,17 @@
+# Legacy web accounting retirement — 2026-12-27
+Owner decision: use the newer EasyStore Windows desktop; retire the old web accounting. This is a reversible **UI-only candidate** based on exact dashboard-qualified source 8d0b8568ad6dd235b392b6713632c6f1fe390a3b. No deployment, deleted file, database mutation, old direct web site shutdown, migration, replacement installer, or Windows handoff is included.
+
+## Scope now
+- Single config guard `MATBAGY_LEGACY_WEB_ACCOUNTING_RETIRED=true` (missing flag also fails closed; explicit false restores previous UI behavior). Early window capture blocks old accounting button, old day close, laser calculator, old invoice pricing/collect/copy/PDF/image and old row/final-invoice UI; guards also block known direct launch functions before constructing URLs/storage/SSO. Automatic old invoice opening on status changes returns false silently. Normal dashboard controls, status change, debt markers and archive are unchanged.
+- Message clearly states that old web accounting is retired, use Windows directly, and TrendOS→Windows link is not yet finished. No fake redirect, no local file or custom protocol assumed, no automatic writing or old direct-web route change.
+- The browser guard is not a security or server authorization boundary. Existing old web URLs can still be visited directly until independently retired. Existing history and debt/financial data/guards remain untouched; a previously open legacy window must not be used as a new financial authority. Backend ACLs retained.
+
+## Removal inventory and decision pending
+- Old EasyStore web repository paths at `main` ce1dc08bd6f47a424cb8ea2969440fd6ad6ddb34: `Code.gs`, `app.js`, `config.js`, `index.html`, `styles.css`, `matbagy_theme_v1860.{css,js}`, accounting scripts/tests/workflows and old web link https://fawakhry.github.io/EasyStore/. 46 files are shared byte-for-byte with latest desktop recovery branch, so do not delete repository/branch wholesale.
+- Old books at `docs/acc214-finance-read-scope-no-go-20261020` 19a4a5303125321a7481a82ea5f092c3fa2ea67d: `EASYSTORE_ACCOUNTING_MASTER_BOOK.md`, `EASYSTORE_ZERO_GOOGLE_BOOK.md`; old book/workflow branches require dedicated retention inventory, not name-only deletion.
+- Preserve Windows recovery `opensource/no-activation` b69064cccf04803b188530544858fe9ba9442bed, `recovery/easystore-4.2.2` 1835bb04ae1a48de4de28911246b0a47af7929a7, `docs/recovery/PROJECT_BOOK.md`, `docs/recovery/SHARED_INVOICE_TREND_INTEGRATION_20261110.md`, `tools/recovery`, `tools/customer-import`, private desktop source/installer and database backup.
+- TrendOS old UI paths isolated here; don't remove `employee-api-dispatcher-v1.js` accounting read route, `cloudflare-d1/src/employee-accounting-native-v1.mjs`, `accounting-native-module.mjs`, debt/line safety evidence or financial data, until explicit approved migration/retention and lossless backup. Old records may be needed for future opening balances, debt restrictions and audit history.
+- Need owner confirmation of exact archive vs permanent deletion list, backup + restore proof, and qualified desktop integration (same order/customer ID, shared draft, authorized collector, no duplicate posting) before server/page retirement and any destructive pruning. Preserve history in the meantime.
+
+## Tests
+Local hermetic V8 source/guard tests: 5 groups passed. Actual Node CI requested on this candidate; no live test, no real financial payload or browser/session access. See tests/frontend_legacy_web_accounting_retirement.test.cjs.
