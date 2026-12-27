@@ -294,6 +294,7 @@ def main():
                 config=config.replace(original,name+' = "true"')
             needle='TRENDOS_CUSTOMER_PORTAL_NATIVE_LOGOUT_V0_ENABLED = "true"'
             config=config.replace(needle,needle+"\n"+
+              'TRENDOS_CUSTOMER_PRIVATE_FILE_STATUS_RO_V0_ENABLED = "true"\n'+
               'TRENDOS_CUSTOMER_PORTAL_SESSION_HMAC_SECRET = "'+HMAC+'"\n'+
               'TRENDOS_CUSTOMER_PORTAL_THROTTLE_HMAC_SECRET = "'+THROTTLE+'"')
             config+='\n[[d1_databases]]\n'
@@ -479,6 +480,26 @@ def main():
                   "Local R2 put + D1 PENDING-to-READY finalize failed; "+
                   "HTTP="+str(status)+" CODE="+str(saved_file.get("code"))+
                   " source="+str(saved_file.get("source")))
+            # Actual local Workerd route: metadata-only status, no bytes, no release.
+            status_route=file_route+"/"+saved_file["fileId"]+"/status"
+            status,own_status=request(port,status_route,token=token)
+            check(status==200 and own_status.get("status")=="STORED_QUARANTINED"
+                  and own_status.get("previewAvailable") is False
+                  and own_status.get("scanCompleted") is False
+                  and own_status.get("printReleaseAuthorized") is False
+                  and own_status.get("downloadUrlIssued") is False
+                  and saved_file["fileId"] not in json.dumps(own_status)
+                  and "customer-drafts/" not in json.dumps(own_status),
+                  "Private file metadata status is not owner-scoped/quarantined")
+            status,other_status=request(port,status_route,token=token2)
+            check(status==404 and not other_status.get("previewAvailable"),
+                  "C2 accessed C1 private file metadata status")
+            status,unauth_status=request(port,status_route)
+            check(status==401 and not unauth_status.get("previewAvailable"),
+                  "File metadata status accepted no session")
+            status,query_status=request(port,status_route+"?customerId=LOCAL-C2",token=token)
+            check(status==400 and not query_status.get("success"),
+                  "Status route accepted caller-selected customer")
             status,repeat_file=file_request(port,file_route,fixture_png,token=token)
             check(status==200 and repeat_file.get("fileId")==saved_file.get("fileId")
                   and repeat_file.get("alreadyUploaded") is True,
@@ -610,6 +631,9 @@ def main():
             status,revoked_preflight=request(port,preflight_c1,token=token)
             check(status==404 and not revoked_preflight.get("preflightEligible"),
                   "Revoked Native C1 session still saw a draft preflight")
+            status,revoked_status=request(port,status_route,token=token)
+            check(status==401 and not revoked_status.get("previewAvailable"),
+                  "Revoked C1 session accessed private file status")
             status,revoked_integrity=request(port,integrity_route,token=token)
             check(status==401 and not revoked_integrity.get("integrityNowVerified"),
                   "Revoked C1 D1 session could still verify private R2 file")

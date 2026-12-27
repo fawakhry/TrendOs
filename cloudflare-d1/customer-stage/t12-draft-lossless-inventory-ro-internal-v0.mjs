@@ -62,6 +62,49 @@ SELECT q.file_id AS fileId,q.draft_id AS draftId,q.item_id AS itemId,
  LIMIT 251
 `;
 
+/* Scope joins can suppress corrupt rows even if their independent FKs exist.
+ * Compare counts of ALL raw draft-associated rows in the same read snapshot.
+ * Do not return IDs or metadata from anomalous foreign rows.
+ */
+export const T12_DRAFT_INVENTORY_RAW_COUNTS_SQL_V0=`
+SELECT
+ (SELECT COUNT(*) FROM customer_portal_native_draft_items_v1 i
+    WHERE i.draft_id=d.draft_id) AS rawItemCount,
+ (SELECT COUNT(*) FROM customer_portal_native_draft_files_v1 f
+    WHERE f.draft_id=d.draft_id OR EXISTS(
+      SELECT 1 FROM customer_portal_native_draft_items_v1 i
+      WHERE i.item_id=f.item_id AND i.draft_id=d.draft_id)) AS rawFileCount,
+ (SELECT COUNT(*) FROM customer_portal_native_file_quarantine_v1 q
+    WHERE q.draft_id=d.draft_id OR EXISTS(
+      SELECT 1 FROM customer_portal_native_draft_files_v1 f
+      WHERE f.file_id=q.file_id AND (f.draft_id=d.draft_id OR EXISTS(
+        SELECT 1 FROM customer_portal_native_draft_items_v1 i
+        WHERE i.item_id=f.item_id AND i.draft_id=d.draft_id))) OR EXISTS(
+      SELECT 1 FROM customer_portal_native_draft_items_v1 i
+      WHERE i.item_id=q.item_id AND i.draft_id=d.draft_id)) AS rawQuarantineCount
+  FROM customer_portal_native_drafts_v1 d
+ WHERE d.draft_id=? AND d.customer_id=? AND d.state='DRAFT' LIMIT 1
+`;
+function countsMatch(raw,items,files,quarantine){
+  if(!Array.isArray(raw)||raw.length!==1||!raw[0])return false;
+  const r=raw[0];
+  return [[r.rawItemCount,items.length],[r.rawFileCount,files.length],
+    [r.rawQuarantineCount,quarantine.length]].every(([n,len])=>int(n)&&n===len);
+}
+function writerStructuralBlockers(items,files){
+  // The actual existing T12 writer projects ONE logical item onto max 2
+  // lanes, not multiple independent items, and claims each department per
+  // physical line. Do not simulate multiple official requests or infer files.
+  const blockers=[];
+  if(items.length>1)blockers.push('INDEPENDENT_MULTI_ITEM_WRITER_REQUIRED');
+  if(new Set(items.map(x=>x.department)).size<items.length)
+    blockers.push('REPEATED_DEPARTMENT_LANE_CLAIM_REQUIRED');
+  if(new Set(items.map(x=>x.notes)).size>1)
+    blockers.push('PER_ITEM_NOTES_PERSISTENCE_REQUIRED');
+  if(files.length)blockers.push('PRIVATE_ATTACHMENT_REFERENCE_AND_ATTESTATION_REQUIRED');
+  return blockers;
+}
+
 function checkItems(rows,draftId){
   if(!rows.length)return 'T12_DRAFT_INVENTORY_NO_ITEMS';
   if(rows.length>MAX_ITEMS)return 'T12_DRAFT_INVENTORY_MORE_THAN_50_ITEMS';
@@ -125,9 +168,10 @@ async function readAll(db,draftId,tokenFingerprint,nowMs,customerId){
     db.prepare(ITEMS_SQL).bind(draftId),
     db.prepare(LEDGER_SQL).bind(draftId),
     db.prepare(T12_DRAFT_INVENTORY_FILES_SQL_V0).bind(draftId,customerId),
-    db.prepare(T12_DRAFT_INVENTORY_QUARANTINE_SQL_V0).bind(draftId,customerId)
+    db.prepare(T12_DRAFT_INVENTORY_QUARANTINE_SQL_V0).bind(draftId,customerId),
+    db.prepare(T12_DRAFT_INVENTORY_RAW_COUNTS_SQL_V0).bind(draftId,customerId)
   ]);
-  if(!Array.isArray(results)||results.length!==5)return null;
+  if(!Array.isArray(results)||results.length!==6)return null;
   return results.map(values);
 }
 export async function inspectNativeCustomerDraftFullInventoryInternalV0({
@@ -155,7 +199,7 @@ export async function inspectNativeCustomerDraftFullInventoryInternalV0({
     const first=await readAll(db,draftId,tokenFingerprint,nowMs,ownerId);
     if(!first||first.some(x=>x===null))
       return DENY('T12_DRAFT_INVENTORY_READ_UNVERIFIED');
-    const [owner,items,ledger,files,quarantine]=first;
+    const [owner,items,ledger,files,quarantine,rawCounts]=first;
     if(owner.length!==1||owner[0].customerId!==ownerId||
        owner[0].draftId!==draftId||owner[0].draftState!=='DRAFT')
       return DENY('T12_DRAFT_INVENTORY_OWNER_CHANGED');
@@ -165,6 +209,8 @@ export async function inspectNativeCustomerDraftFullInventoryInternalV0({
     if(itemFailure)return DENY(itemFailure);
     const fileFailure=checkFiles(files,quarantine,items,draftId);
     if(fileFailure)return DENY(fileFailure);
+    if(!countsMatch(rawCounts,items,files,quarantine))
+      return DENY('T12_DRAFT_INVENTORY_RAW_SCOPE_MISMATCH');
     const end=clock();
     if(!int(end)||end<nowMs||end-nowMs>60000)
       return DENY('T12_DRAFT_INVENTORY_CLOCK_DRIFT');
@@ -177,7 +223,8 @@ export async function inspectNativeCustomerDraftFullInventoryInternalV0({
       sourceOnly:true,readOnly:true,snapshotSealed:false,
       wholeDraftObservedNow:true,itemCount:items.length,
       quarantinedFileCount:files.length,
-      allFilesQuarantined:true,
+      allFilesQuarantined:true,rawDraftRowCountsReconciled:true,
+      currentWriterStructuralBlockers:writerStructuralBlockers(items,files),
       needsOfficialT12SingleWriterDelegation:true,
       needsAttachmentMalwareAttestation:files.length>0,
       // T12 cannot consume multiple independent items or attachments.

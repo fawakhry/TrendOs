@@ -53,6 +53,7 @@ class ActualSQLiteDraftInventoryQueries(unittest.TestCase):
         )
         self.files_sql = sql_constant("T12_DRAFT_INVENTORY_FILES_SQL_V0")
         self.quarantine_sql = sql_constant("T12_DRAFT_INVENTORY_QUARANTINE_SQL_V0")
+        self.raw_sql = sql_constant("T12_DRAFT_INVENTORY_RAW_COUNTS_SQL_V0")
 
     def item(self,n):
         itemid="CDI-"+format(n,"032x")
@@ -91,6 +92,7 @@ class ActualSQLiteDraftInventoryQueries(unittest.TestCase):
         rows=self.db.execute(self.quarantine_sql,(DRAFT,OWNER)).fetchall()
         self.assertEqual(len(files),2)
         self.assertEqual(len(rows),2)
+        self.assertEqual(self.db.execute(self.raw_sql,(DRAFT,OWNER)).fetchone(),(2,2,2))
         self.assertEqual({r[0] for r in files},{f1,f2})
         self.assertEqual({r[0] for r in rows},{f1,f2})
         self.assertTrue(all(r[7]=='READY' for r in files))
@@ -104,6 +106,7 @@ class ActualSQLiteDraftInventoryQueries(unittest.TestCase):
         self.file(1,i)
         self.assertEqual(self.db.execute(self.files_sql,(DRAFT,"OTHER-CUSTOMER")).fetchall(),[])
         self.assertEqual(self.db.execute(self.quarantine_sql,(DRAFT,"OTHER-CUSTOMER")).fetchall(),[])
+        self.assertIsNone(self.db.execute(self.raw_sql,(DRAFT,"OTHER-CUSTOMER")).fetchone())
         self.db.execute("UPDATE customer_portal_native_drafts_v1 SET state='CANCELLED' WHERE draft_id=?",(DRAFT,))
         self.assertEqual(self.db.execute(self.files_sql,(DRAFT,OWNER)).fetchall(),[])
 
@@ -111,6 +114,46 @@ class ActualSQLiteDraftInventoryQueries(unittest.TestCase):
         self.item(1)
         with self.assertRaises(sqlite3.IntegrityError):
             self.file(1,"CDI-"+"f"*32)
+
+    def test_independent_fk_scope_mismatch_is_detected_even_when_both_scoped_lists_are_empty(self):
+        # Actual schema uses independent FKs, not a composite owner/draft/item FK.
+        i=self.item(1)
+        self.db.execute("INSERT INTO customer_portal_native_accounts_v1(customer_id) VALUES (?)",
+                        ("OTHER-CUSTOMER",))
+        f="CDF-"+"8"*32
+        self.db.execute(
+            "INSERT INTO customer_portal_native_draft_files_v1 "
+            "(file_id,draft_id,item_id,customer_id,request_key,sha256_hex,"
+            " content_type,byte_size,r2_object_key,state,created_at_ms,updated_at_ms)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (f,DRAFT,i,"OTHER-CUSTOMER","7"*32,"e"*64,
+             "image/png",128,"customer-drafts/"+f,"PENDING",NOW,NOW),
+        )
+        self.db.execute("UPDATE customer_portal_native_draft_files_v1 "
+                        "SET state='READY',updated_at_ms=? WHERE file_id=?", (NOW+1,f))
+        self.assertEqual(self.db.execute(self.files_sql,(DRAFT,OWNER)).fetchall(),[])
+        self.assertEqual(self.db.execute(self.quarantine_sql,(DRAFT,OWNER)).fetchall(),[])
+        # No foreign bytes/data are returned; the mismatch is visible as counts only.
+        self.assertEqual(self.db.execute(self.raw_sql,(DRAFT,OWNER)).fetchone(),(1,1,1))
+
+    def test_raw_count_includes_file_with_foreign_draft_but_current_draft_item(self):
+        i=self.item(1)
+        other="CDR-"+"9"*32
+        self.db.execute(
+            "INSERT INTO customer_portal_native_drafts_v1 "
+            "(draft_id,customer_id,request_key,state,created_at_ms,updated_at_ms) "
+            "VALUES (?,?,?,?,?,?)",(other,OWNER,"8"*32,"DRAFT",NOW,NOW))
+        f="CDF-"+"6"*32
+        self.db.execute(
+            "INSERT INTO customer_portal_native_draft_files_v1 "
+            "(file_id,draft_id,item_id,customer_id,request_key,sha256_hex,"
+            " content_type,byte_size,r2_object_key,state,created_at_ms,updated_at_ms)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (f,other,i,OWNER,"7"*32,"e"*64,
+             "image/png",128,"customer-drafts/"+f,"PENDING",NOW,NOW))
+        self.assertEqual(self.db.execute(self.files_sql,(DRAFT,OWNER)).fetchall(),[])
+        self.assertEqual(self.db.execute(self.quarantine_sql,(DRAFT,OWNER)).fetchall(),[])
+        self.assertEqual(self.db.execute(self.raw_sql,(DRAFT,OWNER)).fetchone(),(1,1,1))
 
 
 if __name__=="__main__":
