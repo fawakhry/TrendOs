@@ -1,0 +1,1441 @@
+{
+  "schema": "TRENDOS_BOOK_CUTOVER_CANDIDATE_INVENTORY_V3",
+  "source_commit": "fd530dff4ce6147d1951a313cda5b2328178d1ac",
+  "prior_candidate_commit": "82d7e4db57ecba40e27cf30a8a0fb78bad85f4bb",
+  "authority": "OLD_MASTER_ACTIVE_WRITE",
+  "final_cutover": "NO_GO",
+  "body_copied": false,
+  "copy_candidate_only": true,
+  "copy_receipt_artifact": {
+    "bytes": 13874,
+    "sha256": "110a640e2783400cbd890cf4056eac7760d78f21034b3d9ebd93565d8a579562",
+    "unit_count": 7
+  },
+  "files": {
+    "TrendOS_MASTER_BOOK.md": {
+      "git_blob": "3ce469d8c93a3593d1da5cc19ce3da1e0b9e13c0",
+      "sha256": "d2f7a1241cacf6d9677deeaa92540676fa03582229f1412fee995a13919f9d4f",
+      "bytes": 318472
+    },
+    "docs/trendos/book-agent/TRENDOS_CURRENT_SYSTEM_CATALOG.md": {
+      "git_blob": "bb04f64e0258430be701f866add795bb79c912fe",
+      "sha256": "d4ab62836ceabdeef75fee4265accef4972a7c4dc46266e506e7f5ad7f75d886",
+      "bytes": 1012072
+    },
+    "docs/trendos/book-agent/BOOKS_NO_LOSS_CROSSWALK_V1.json": {
+      "git_blob": "4d952ec7c59337e60698fec39ee7e37c21737bb5",
+      "sha256": "584db779d279a841dc277f9b5d79f7536223686d8b86a33ae673be4e907650a1",
+      "bytes": 779493
+    },
+    "docs/trendos/book-agent/CATALOG_AUTHORITY_MANIFEST_V1.json": {
+      "git_blob": "b19a423224f1b4fac07ef8dea8089923a4bb74be",
+      "sha256": "c3caab395957b5a4323c642adea4238f1d255088e0993a2fd4d6ce5dcfe8f00a",
+      "bytes": 75347
+    }
+  },
+  "units": [
+    {
+      "id": "M001",
+      "start_line": 1,
+      "end_line": 48,
+      "start_byte": 0,
+      "byte_length": 9059,
+      "sha256": "364247a2eb2a49e1b3f5156c4bf032f82a74a6628a78ad56e091b95060ba8777",
+      "category": "PROTECTED_OR_AUTHORITY",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M002",
+      "start_line": 49,
+      "end_line": 50,
+      "start_byte": 9059,
+      "byte_length": 73,
+      "sha256": "dafe32ac83eb4ed6c2216907bba25d1101ed4160763ca5cb8951bc91fcfc2e22",
+      "category": "PROTECTED_OR_AUTHORITY",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M003",
+      "start_line": 51,
+      "end_line": 64,
+      "start_byte": 9132,
+      "byte_length": 2098,
+      "sha256": "a9d5d9968893e519c70d012bd8512f3b127f9aea6e387818c5c14ed7611fc4be",
+      "category": "PROTECTED_OR_AUTHORITY",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M004",
+      "start_line": 65,
+      "end_line": 128,
+      "start_byte": 11230,
+      "byte_length": 2806,
+      "sha256": "40626d5f88a3f9e564bd3c657ed0441913c62ac5d21f78ce17645fe33b015ef6",
+      "category": "PROTECTED_OR_AUTHORITY",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M005",
+      "start_line": 129,
+      "end_line": 136,
+      "start_byte": 14036,
+      "byte_length": 1580,
+      "sha256": "b84d64915b031ca763f03619989e4143ed468623c5b1a109fb1c3ed54f37c6a0",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M006",
+      "start_line": 137,
+      "end_line": 145,
+      "start_byte": 15616,
+      "byte_length": 2770,
+      "sha256": "52aa05894fe1adf62467be33640498c0a9a4e7cf24decd8273a77a909bbf475e",
+      "category": "PROTECTED_SERVER61",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M007",
+      "start_line": 146,
+      "end_line": 155,
+      "start_byte": 18386,
+      "byte_length": 3338,
+      "sha256": "942d26967ff5e4578abd1de126352dfc724cf742d95390fa351a9f758453b803",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M008",
+      "start_line": 156,
+      "end_line": 168,
+      "start_byte": 21724,
+      "byte_length": 3792,
+      "sha256": "5aa64f73222256c6927e6a12ba091fb436d320b7f666d8b66f7dc6a38a54f0f3",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M009",
+      "start_line": 169,
+      "end_line": 175,
+      "start_byte": 25516,
+      "byte_length": 1506,
+      "sha256": "186d309578661d4e246a3df8cf59473e826baca0ef0b58dd2e209e4b7755f741",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M010",
+      "start_line": 176,
+      "end_line": 183,
+      "start_byte": 27022,
+      "byte_length": 2043,
+      "sha256": "148629cbb6103c836f73f4ae1bab18cbae98dec0996b163464faaa48ae28924a",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M011",
+      "start_line": 184,
+      "end_line": 189,
+      "start_byte": 29065,
+      "byte_length": 832,
+      "sha256": "c5dd78904c7493d68a5df0b89e3d08c5abec86dde18adbf6915b0bd5ba5f8144",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M012",
+      "start_line": 190,
+      "end_line": 193,
+      "start_byte": 29897,
+      "byte_length": 396,
+      "sha256": "d8adce4381838adb0820115e0a434f66a8031251a9f9af6d0bee39c853305bac",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M013",
+      "start_line": 194,
+      "end_line": 198,
+      "start_byte": 30293,
+      "byte_length": 1670,
+      "sha256": "18e7bfb764d90f18e6f5dd523b51d6a597ea3d0825fb2ef2ecbf8c8bf169b3ab",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M014",
+      "start_line": 199,
+      "end_line": 203,
+      "start_byte": 31963,
+      "byte_length": 1926,
+      "sha256": "566000b57c688a86bf04d690b19b96000749f6f13147600cbf55726d1bcfdd8e",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M015",
+      "start_line": 204,
+      "end_line": 210,
+      "start_byte": 33889,
+      "byte_length": 1615,
+      "sha256": "d3922fd2437dcf7307bbdf81012290341aa268f66a3afcc5984f2efdbafb8468",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M016",
+      "start_line": 211,
+      "end_line": 217,
+      "start_byte": 35504,
+      "byte_length": 1785,
+      "sha256": "a62171c73f2b3f7b82a12632e7d365f77b52dacd88a5a23fa22a5863db1fd39d",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M017",
+      "start_line": 218,
+      "end_line": 221,
+      "start_byte": 37289,
+      "byte_length": 351,
+      "sha256": "49938ac88408cc691b3468b91055275a2ecde8957c4539afbb38e8bb2b243f64",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M018",
+      "start_line": 222,
+      "end_line": 226,
+      "start_byte": 37640,
+      "byte_length": 1261,
+      "sha256": "0c7893c58eb6ad86dd0d6f8c3a3a6f08a3489bcc644d2323ad06134a12f90202",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M019",
+      "start_line": 227,
+      "end_line": 236,
+      "start_byte": 38901,
+      "byte_length": 3220,
+      "sha256": "20e66654dafe261de18bee33524d2dbe052aec4b072b99bc5ec3db137b583458",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M020",
+      "start_line": 237,
+      "end_line": 247,
+      "start_byte": 42121,
+      "byte_length": 3814,
+      "sha256": "44d554d085df1b58f3598b20b991b0e0b2a15cc719f78bb197d2c6f3a210e0b1",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M021",
+      "start_line": 248,
+      "end_line": 260,
+      "start_byte": 45935,
+      "byte_length": 4131,
+      "sha256": "9ff1de2e16a637b7866023940764ab4432bd07443d99538f528f07123c72009d",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M022",
+      "start_line": 261,
+      "end_line": 264,
+      "start_byte": 50066,
+      "byte_length": 380,
+      "sha256": "8ddefb122f21b74a73c0515ef1315f5916b7a5e98c03ac0dafa3a5688ad9c3ad",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M023",
+      "start_line": 265,
+      "end_line": 267,
+      "start_byte": 50446,
+      "byte_length": 321,
+      "sha256": "3b546d6fa3d2d602e9974b9e5404771bc8b1b2b696e2d77088f0591ff6ba1376",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M024",
+      "start_line": 268,
+      "end_line": 273,
+      "start_byte": 50767,
+      "byte_length": 2122,
+      "sha256": "4677c44338c53fc36859752d4b8f72ae356cecb4e0d779081282cab5f078fced",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M025",
+      "start_line": 274,
+      "end_line": 278,
+      "start_byte": 52889,
+      "byte_length": 1808,
+      "sha256": "eb14aa2e559d75fd52db5fe266f70e098c397aac763f447b5e3d46d19c8d7a8d",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M026",
+      "start_line": 279,
+      "end_line": 284,
+      "start_byte": 54697,
+      "byte_length": 1169,
+      "sha256": "d178b92bbf29c38626161394ad510e22e33cc70e3bd461ae8cbb6470f1a4f952",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M027",
+      "start_line": 285,
+      "end_line": 296,
+      "start_byte": 55866,
+      "byte_length": 4536,
+      "sha256": "dd51a153d4ab9e71d952714c88ac68e7f74987f07e121b30056363eeb3ffca12",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M028",
+      "start_line": 297,
+      "end_line": 307,
+      "start_byte": 60402,
+      "byte_length": 3925,
+      "sha256": "ae7c5274c31880aa3dd5d83d6d9175af505a3301da0ada8a8221ee88ba3aeea6",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M029",
+      "start_line": 308,
+      "end_line": 318,
+      "start_byte": 64327,
+      "byte_length": 4585,
+      "sha256": "f1d5c7292fbafc5a4fcb87eb6559bc222b0116056f11a2395958fab3af8fb36e",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M030",
+      "start_line": 319,
+      "end_line": 330,
+      "start_byte": 68912,
+      "byte_length": 4850,
+      "sha256": "59d4750b2c0ced34b4962b1af66981ab9420a477cfb4844d43145c46a10f8f20",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M031",
+      "start_line": 331,
+      "end_line": 340,
+      "start_byte": 73762,
+      "byte_length": 3386,
+      "sha256": "7383ffe0d4c668f09bad1f3eea3aac0b665bc416436c0a3ddc8cf5745983cb03",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M032",
+      "start_line": 341,
+      "end_line": 353,
+      "start_byte": 77148,
+      "byte_length": 3923,
+      "sha256": "2e361b0e711c87be12338b66432259e448ca2eb5bce73d5567bded49fb998715",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M033",
+      "start_line": 354,
+      "end_line": 366,
+      "start_byte": 81071,
+      "byte_length": 4893,
+      "sha256": "f4d74f410fc776afc929175206801a21e561812ff570bd75740d7f82aa92ba33",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M034",
+      "start_line": 367,
+      "end_line": 381,
+      "start_byte": 85964,
+      "byte_length": 5212,
+      "sha256": "ac9af2385ee651d1b63ca6b6ef8308c25ea49f7a67519f038fdc7490c38afcfb",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M035",
+      "start_line": 382,
+      "end_line": 396,
+      "start_byte": 91176,
+      "byte_length": 5400,
+      "sha256": "9bf279e218904a0ff53cd59e374f5dc8136cce90f7cd2677d157adf746345fc2",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M036",
+      "start_line": 397,
+      "end_line": 405,
+      "start_byte": 96576,
+      "byte_length": 3659,
+      "sha256": "2469b73b50b5647978220d7a9888c52f520a4d2a89b51729bc3268691edb3fbe",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M037",
+      "start_line": 406,
+      "end_line": 413,
+      "start_byte": 100235,
+      "byte_length": 3346,
+      "sha256": "30ba668c2850dbda8b31548463dad2d5b119de3a52db527672e590398a822179",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M038",
+      "start_line": 414,
+      "end_line": 421,
+      "start_byte": 103581,
+      "byte_length": 1958,
+      "sha256": "6188f329eca20361896410db16a60c570c5a1b2872bff6bdc77065ac2d1a2542",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M039",
+      "start_line": 422,
+      "end_line": 431,
+      "start_byte": 105539,
+      "byte_length": 3038,
+      "sha256": "e25409929fe1c09c544633f2d93f74c46af36d96a4941b2ec1e00496ad847fb8",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M040",
+      "start_line": 432,
+      "end_line": 454,
+      "start_byte": 108577,
+      "byte_length": 7162,
+      "sha256": "979dec7ab6bfb4ea6e37cb0a547e21dec07ab1b524167945733eb5d53649d10e",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M041",
+      "start_line": 455,
+      "end_line": 488,
+      "start_byte": 115739,
+      "byte_length": 6251,
+      "sha256": "2ddba68462e6cb2c9c41aee9c1c67fef0b5c2d8c7314473ab2df10ebac8f36f7",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M042",
+      "start_line": 489,
+      "end_line": 507,
+      "start_byte": 121990,
+      "byte_length": 963,
+      "sha256": "c6090ee75d66d2d8de57d2a6dd637ce56c7f835b54eb3ebf51ad2baf90a7fbd8",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M043",
+      "start_line": 508,
+      "end_line": 515,
+      "start_byte": 122953,
+      "byte_length": 1785,
+      "sha256": "2ddefff949c45e4c8c009585146221ff0209eb96960a3ebc70dca9c08e025ff4",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M044",
+      "start_line": 516,
+      "end_line": 525,
+      "start_byte": 124738,
+      "byte_length": 5255,
+      "sha256": "dd90de1538db6c3817e5bedf97eb4367a1ea506ebe4c5b0f3a081c120e62d3a3",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M045",
+      "start_line": 526,
+      "end_line": 532,
+      "start_byte": 129993,
+      "byte_length": 1642,
+      "sha256": "27824bd60522fb6ae85048bb883ce07e350e00689a757ee23497e35294590f0c",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false,
+      "copy_candidate_offset": 0,
+      "copy_candidate_length": 1642
+    },
+    {
+      "id": "M046",
+      "start_line": 533,
+      "end_line": 537,
+      "start_byte": 131635,
+      "byte_length": 1135,
+      "sha256": "94ca182c6b7df139dbb915dc2858fcb325243cbfb9ba963d26a438e5050dbb27",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M047",
+      "start_line": 538,
+      "end_line": 543,
+      "start_byte": 132770,
+      "byte_length": 2576,
+      "sha256": "432be7203d4e9367da42662adc310f2b3f7b13b566ec0555a5f1369b9fac89a1",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false,
+      "copy_candidate_offset": 1642,
+      "copy_candidate_length": 2576
+    },
+    {
+      "id": "M048",
+      "start_line": 544,
+      "end_line": 551,
+      "start_byte": 135346,
+      "byte_length": 2027,
+      "sha256": "bdbcae4c9b3b02c1fc6eb8f69e4e9cd81a4026ac0c82eb7394e008a08c94c4e3",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M049",
+      "start_line": 552,
+      "end_line": 557,
+      "start_byte": 137373,
+      "byte_length": 1673,
+      "sha256": "1c6150131c046a17f3f8036f3890118639dde6fd9aec965f6dcd3a88bbd793c2",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false,
+      "copy_candidate_offset": 4218,
+      "copy_candidate_length": 1673
+    },
+    {
+      "id": "M050",
+      "start_line": 558,
+      "end_line": 564,
+      "start_byte": 139046,
+      "byte_length": 1753,
+      "sha256": "f23c77d075235e733f2704e0ba93dc94431ad559e41cdb333aa6d91a51d88d83",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M051",
+      "start_line": 565,
+      "end_line": 570,
+      "start_byte": 140799,
+      "byte_length": 1706,
+      "sha256": "5357fba13dafce0fa176cfeedc20d932662cc167af41e8197f5a2c57e58b53ef",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false,
+      "copy_candidate_offset": 5891,
+      "copy_candidate_length": 1706
+    },
+    {
+      "id": "M052",
+      "start_line": 571,
+      "end_line": 578,
+      "start_byte": 142505,
+      "byte_length": 2452,
+      "sha256": "4d71c8fd1aa50a24c97ade132826accaa2ef060187a60cbb3482fd234dceae78",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M053",
+      "start_line": 579,
+      "end_line": 584,
+      "start_byte": 144957,
+      "byte_length": 2645,
+      "sha256": "4e729687b78b558c53068577ce1a6f16c70c01bb741eac7aaba02689cd8e2ca5",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false,
+      "copy_candidate_offset": 7597,
+      "copy_candidate_length": 2645
+    },
+    {
+      "id": "M054",
+      "start_line": 585,
+      "end_line": 590,
+      "start_byte": 147602,
+      "byte_length": 1757,
+      "sha256": "0b5c029482b66ed657cadbf98944e3bde662dacba14208d71d23e45e94d762df",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M055",
+      "start_line": 591,
+      "end_line": 596,
+      "start_byte": 149359,
+      "byte_length": 2195,
+      "sha256": "0d8abcb9dfd3e03e65121d5478aa11e2b57e31e504f1d3b166361266e2a5825b",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false,
+      "copy_candidate_offset": 10242,
+      "copy_candidate_length": 2195
+    },
+    {
+      "id": "M056",
+      "start_line": 597,
+      "end_line": 604,
+      "start_byte": 151554,
+      "byte_length": 2565,
+      "sha256": "d7926af89e744deaa431db951071dae6b3d953980184a91d6843292a5fab01e8",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M057",
+      "start_line": 605,
+      "end_line": 617,
+      "start_byte": 154119,
+      "byte_length": 4453,
+      "sha256": "0aadf7f9a13eae77dcc38081af0639aaada9b00ef629a15986949a04c4c071ce",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M058",
+      "start_line": 618,
+      "end_line": 632,
+      "start_byte": 158572,
+      "byte_length": 4834,
+      "sha256": "49aeed32a8be89f67449c77a205e640e3b239eed1a0895ef103dda8d83db191e",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M059",
+      "start_line": 633,
+      "end_line": 645,
+      "start_byte": 163406,
+      "byte_length": 5207,
+      "sha256": "2192976ccda172e0127014f26b40098a4b2b0bc171df4b0649fc800289e18c18",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M060",
+      "start_line": 646,
+      "end_line": 658,
+      "start_byte": 168613,
+      "byte_length": 5128,
+      "sha256": "298f0c1ffe430b4f7de860427c7d0e4964fabf2c75c4640eecd0910294bbc06a",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M061",
+      "start_line": 659,
+      "end_line": 677,
+      "start_byte": 173741,
+      "byte_length": 6503,
+      "sha256": "134195d27c834e0f3cc02895aa7b4a55b9d1dab62106e2d5d8e451fa50c4a82f",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M062",
+      "start_line": 678,
+      "end_line": 694,
+      "start_byte": 180244,
+      "byte_length": 7068,
+      "sha256": "a41bb482d9aa4c571b9dff23228548a649c418e32c2f5f6de62a6bcf200946bc",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M063",
+      "start_line": 695,
+      "end_line": 705,
+      "start_byte": 187312,
+      "byte_length": 3838,
+      "sha256": "b23c2e518e5bded3104ff1dc68c38f680787a998e90e91066a2c7eb5085285e3",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M064",
+      "start_line": 706,
+      "end_line": 716,
+      "start_byte": 191150,
+      "byte_length": 3503,
+      "sha256": "f94b8579933afec554ab490996956e6915887c30dc4e6e44d3b5c8b60234555f",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M065",
+      "start_line": 717,
+      "end_line": 729,
+      "start_byte": 194653,
+      "byte_length": 4567,
+      "sha256": "9d6af9f79336ea098a379b03c289759e05dbdff1de6fae09570c2373da32e59a",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M066",
+      "start_line": 730,
+      "end_line": 742,
+      "start_byte": 199220,
+      "byte_length": 4245,
+      "sha256": "d063533f53cbd91a5f49836b07a19896e5fb761479647402c0e8d605f6ce8eb0",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M067",
+      "start_line": 743,
+      "end_line": 755,
+      "start_byte": 203465,
+      "byte_length": 3959,
+      "sha256": "4896b46dbda1d425e84fbcf548c2b1f8d51cca7da875141f087db14696ef8853",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M068",
+      "start_line": 756,
+      "end_line": 766,
+      "start_byte": 207424,
+      "byte_length": 4349,
+      "sha256": "b4f532ea514cb271ff899276a8bc2415cee7b3edaea86519d800c82e223e6827",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M069",
+      "start_line": 767,
+      "end_line": 771,
+      "start_byte": 211773,
+      "byte_length": 1437,
+      "sha256": "63837c7eeb1dff99ca0a75716a941cf984cb9380cac9b296c995e12acd545f2e",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false,
+      "copy_candidate_offset": 12437,
+      "copy_candidate_length": 1437
+    },
+    {
+      "id": "M070",
+      "start_line": 772,
+      "end_line": 778,
+      "start_byte": 213210,
+      "byte_length": 2797,
+      "sha256": "87bb1b06c0fc9a136e4b84acccda14f0686084e7e7761cc2dfdc0279b1fed163",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M071",
+      "start_line": 779,
+      "end_line": 784,
+      "start_byte": 216007,
+      "byte_length": 2465,
+      "sha256": "c447dc82c036abb4ebef60e2803299fa81510cad85ccf37ae6c166861379e750",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M072",
+      "start_line": 785,
+      "end_line": 794,
+      "start_byte": 218472,
+      "byte_length": 3196,
+      "sha256": "194ee7389b49a9bc58d01b731578b00b78f85edbb544174196bf5b8ff6e8bc28",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M073",
+      "start_line": 795,
+      "end_line": 804,
+      "start_byte": 221668,
+      "byte_length": 3972,
+      "sha256": "43398e57795a3f805826142514ec8ee056dc32ddd566bb7f29cf51c4aa28911c",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M074",
+      "start_line": 805,
+      "end_line": 816,
+      "start_byte": 225640,
+      "byte_length": 3689,
+      "sha256": "bc63472af3f1248561416a7e53eded0eeffb621d8d152b0f81ee017dd3caa01c",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M075",
+      "start_line": 817,
+      "end_line": 826,
+      "start_byte": 229329,
+      "byte_length": 4344,
+      "sha256": "82b5967493e45872fc9a4dc148945b7ad2c3d0c2d705628eec89b9b5d662f268",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M076",
+      "start_line": 827,
+      "end_line": 836,
+      "start_byte": 233673,
+      "byte_length": 4499,
+      "sha256": "521c01d1af6b70ae5d486f17a3572df50d6eda3728803eafed9c411c6cbb6eea",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M077",
+      "start_line": 837,
+      "end_line": 852,
+      "start_byte": 238172,
+      "byte_length": 3332,
+      "sha256": "729c390889ce3d8cd2f329713be40cf9168320aa29abfab03ad01ac62580106a",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M078",
+      "start_line": 853,
+      "end_line": 895,
+      "start_byte": 241504,
+      "byte_length": 3994,
+      "sha256": "2055d1b8055f8605d56171ab4b4d27b381424a441a413624defc91bc33dce9d5",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M079",
+      "start_line": 896,
+      "end_line": 912,
+      "start_byte": 245498,
+      "byte_length": 3208,
+      "sha256": "633bdd93dbebb75b2a553e26c0ceffe02dca64a6436d964d91c8d391aa9fd951",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M080",
+      "start_line": 913,
+      "end_line": 947,
+      "start_byte": 248706,
+      "byte_length": 4788,
+      "sha256": "a292972f71f2908844e48215de0623afd8fb6cdb83152478b593b5b2be3d5dc7",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M081",
+      "start_line": 948,
+      "end_line": 973,
+      "start_byte": 253494,
+      "byte_length": 3882,
+      "sha256": "39277c6a65cab890c100ff883262ea0a661c36f90840c0a3588d5daacd07b896",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M082",
+      "start_line": 974,
+      "end_line": 1012,
+      "start_byte": 257376,
+      "byte_length": 4338,
+      "sha256": "bb508e21bb0ef8dc878520651387be3e809b0b33f9d31d76a666b04f5fed37fd",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M083",
+      "start_line": 1013,
+      "end_line": 1022,
+      "start_byte": 261714,
+      "byte_length": 2810,
+      "sha256": "14bae949df4bd72400629333bc0aa91ea9f628fed33cbeacc48734f5d8ab2779",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M084",
+      "start_line": 1023,
+      "end_line": 1033,
+      "start_byte": 264524,
+      "byte_length": 2841,
+      "sha256": "f7b731df3f9c1a662f5c7c2dc965299485f9078b3f8bde822a43d4b0d3358a27",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M085",
+      "start_line": 1034,
+      "end_line": 1040,
+      "start_byte": 267365,
+      "byte_length": 1371,
+      "sha256": "b3b542603dc2edf5a8144a40f163ec916bd94ce2866f014f9e5b2de3faa1d0ed",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M086",
+      "start_line": 1041,
+      "end_line": 1047,
+      "start_byte": 268736,
+      "byte_length": 1038,
+      "sha256": "9bba98c3267be83e00eefb6fb0007e5b560bbf2b068139e40388ff09bd63ff87",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M087",
+      "start_line": 1048,
+      "end_line": 1055,
+      "start_byte": 269774,
+      "byte_length": 1290,
+      "sha256": "2e7f7aaa6e22663d0f3c80d2a99bdb2d785828c9d4481b3920d698ee3604a2a7",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M088",
+      "start_line": 1056,
+      "end_line": 1062,
+      "start_byte": 271064,
+      "byte_length": 1369,
+      "sha256": "accfb26f0575ff6d8bb07e9275edb8a9a3945915653d8271e4c9ee788ee63059",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M089",
+      "start_line": 1063,
+      "end_line": 1069,
+      "start_byte": 272433,
+      "byte_length": 1119,
+      "sha256": "d34c316a0ad17fa2c8256463226bd25538eeded7eaf1c5d3b440a64d6a9308f3",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M090",
+      "start_line": 1070,
+      "end_line": 1076,
+      "start_byte": 273552,
+      "byte_length": 1114,
+      "sha256": "c759fb386d0202b777f8457263df1d8044ae07f3e759f132b59565f23b097af2",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M091",
+      "start_line": 1077,
+      "end_line": 1088,
+      "start_byte": 274666,
+      "byte_length": 3594,
+      "sha256": "9e7cb756f5a018ac8c5ad57f963edc0b47ff631462ac18a28d58977df6cf9ca8",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M092",
+      "start_line": 1089,
+      "end_line": 1103,
+      "start_byte": 278260,
+      "byte_length": 4997,
+      "sha256": "facfbd3c22fe8211e38f7b413aab1ff23c7daa03e0e59fa574a821e672cd4925",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M093",
+      "start_line": 1104,
+      "end_line": 1114,
+      "start_byte": 283257,
+      "byte_length": 3852,
+      "sha256": "6861d75aa62a8f6d399ff244bb6b7f5775aeddfdb7a0d70d7157efcde3c48897",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M094",
+      "start_line": 1115,
+      "end_line": 1125,
+      "start_byte": 287109,
+      "byte_length": 3526,
+      "sha256": "e37c6ded1d4d7b140993f3ed3f17aa22782bd6a4b49e863ddc7099158f903a22",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M095",
+      "start_line": 1126,
+      "end_line": 1141,
+      "start_byte": 290635,
+      "byte_length": 5220,
+      "sha256": "06b4710432913f5c1bbe023a0e9ebf6d79f6bd88403f2b3fea0d22bd591009de",
+      "category": "REVIEW_ACTIVE_CONTEXT",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M096",
+      "start_line": 1142,
+      "end_line": 1145,
+      "start_byte": 295855,
+      "byte_length": 883,
+      "sha256": "6d2000ac03936283a56b91c55800a175768a85cdfdc260d15da97be1f0036d5d",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M097",
+      "start_line": 1146,
+      "end_line": 1149,
+      "start_byte": 296738,
+      "byte_length": 761,
+      "sha256": "acb367be48a61897914a8f3c46b04cfb35674369eabf38327d829b1e9d770c65",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M098",
+      "start_line": 1150,
+      "end_line": 1153,
+      "start_byte": 297499,
+      "byte_length": 701,
+      "sha256": "f936d7e5268192f90987544161f7dcf5d184e879ad3e150417ce3b043fc43fb1",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M099",
+      "start_line": 1154,
+      "end_line": 1158,
+      "start_byte": 298200,
+      "byte_length": 1457,
+      "sha256": "4d890d8f4a819d6f2f552bd366db5fd1f9783d910175f66c431ef055ef87371b",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M100",
+      "start_line": 1159,
+      "end_line": 1163,
+      "start_byte": 299657,
+      "byte_length": 1410,
+      "sha256": "1602ef690ba686a32f786d67415ee853af409c77d2ce0cc06351b93991f503dc",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M101",
+      "start_line": 1164,
+      "end_line": 1169,
+      "start_byte": 301067,
+      "byte_length": 1534,
+      "sha256": "82ae6e1fdacaeaac4b783e33fe5aa9bc656d80987d576e97ea9f059c5d1dfbfd",
+      "category": "RECEIPT_RETAIN",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M102",
+      "start_line": 1170,
+      "end_line": 1184,
+      "start_byte": 302601,
+      "byte_length": 3772,
+      "sha256": "d92970740e0c50fbf7389e819cc73ae704bfa273d93ce52c7a9a2318f75caec4",
+      "category": "FINANCE_SCOPE_HOLD",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M103",
+      "start_line": 1185,
+      "end_line": 1194,
+      "start_byte": 306373,
+      "byte_length": 3803,
+      "sha256": "09bb6e1727c4931e82a66335c3051d45eb8159d2a222a4575813cb27fcfa0869",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M104",
+      "start_line": 1195,
+      "end_line": 1204,
+      "start_byte": 310176,
+      "byte_length": 4322,
+      "sha256": "e54aa7b30bf489a80ec227f7a465789709d4c37219125dc28651b7c2db72c063",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    },
+    {
+      "id": "M105",
+      "start_line": 1205,
+      "end_line": 1214,
+      "start_byte": 314498,
+      "byte_length": 3974,
+      "sha256": "c8776adc4e1c9ed154e8af83579cd5a03c641c5bde70d1e634a64f9cc80703a0",
+      "category": "ACTIVE_ISSUE_LEDGER",
+      "exact_catalog_match": false
+    }
+  ],
+  "preserved_payload_verification": {
+    "catalog_git_blob": "bb04f64e0258430be701f866add795bb79c912fe",
+    "count": 30,
+    "all_exact_once": true,
+    "all_absent_from_active_master": true,
+    "scope": "Previous seven completed October transfer receipts only",
+    "results": [
+      {
+        "key": "migration_20261024_6_historical_audit_receipts_exact_v1",
+        "id": "HIST-AUDIT-20261023-73",
+        "git_blob": "e4318b0da8bb63d647f6305ab4f4439c9c1e57a2",
+        "expected_chars": 2395,
+        "actual_chars": 2395,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_historical_audit_receipts_exact_v1",
+        "id": "HIST-AUDIT-20261023-75",
+        "git_blob": "09d8a7319a5a9f12181449e93d570f1d611bbc1e",
+        "expected_chars": 1047,
+        "actual_chars": 1047,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_historical_audit_receipts_exact_v1",
+        "id": "HIST-AUDIT-20261023-URL-LINE",
+        "git_blob": "1aacdcb01bacde7a2869c00dd68ddc8c6efec841",
+        "expected_chars": 1761,
+        "actual_chars": 1761,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_historical_audit_receipts_exact_v1",
+        "id": "HIST-AUDIT-20261023-EXTERNAL-32",
+        "git_blob": "85228e34848b920e3a7bb9045cbcb5b4f42e128c",
+        "expected_chars": 1680,
+        "actual_chars": 1680,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_historical_audit_receipts_exact_v1",
+        "id": "HIST-AUDIT-20261023-LINE-EOF-40",
+        "git_blob": "68999d1bb05790d32a676324092ff8c165993f0e",
+        "expected_chars": 1919,
+        "actual_chars": 1919,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_historical_audit_receipts_exact_v1",
+        "id": "HIST-AUDIT-20261023-467-LINES",
+        "git_blob": "3d3bd87f26bd4fc4b5576f77962e9f922dc37fad",
+        "expected_chars": 2286,
+        "actual_chars": 2286,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_source_security_and_audit_chapters_exact_v1",
+        "id": "HIST-20261023-PINNED-LINKS-ENTRY682",
+        "git_blob": "63df44b02ed69a0534fcf3d55546fb4193f8abaf",
+        "expected_chars": 2065,
+        "actual_chars": 2065,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_source_security_and_audit_chapters_exact_v1",
+        "id": "HIST-20261023-SEMANTIC-ANCHOR",
+        "git_blob": "e80f22a707337fec730fe6890a05995e4222bdf1",
+        "expected_chars": 2273,
+        "actual_chars": 2273,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_source_security_and_audit_chapters_exact_v1",
+        "id": "HIST-20261023-SEMANTIC-MATRIX",
+        "git_blob": "e6f90111d3fa5fcd5b7d15f8048b19c5f11cc710",
+        "expected_chars": 3444,
+        "actual_chars": 3444,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_source_security_and_audit_chapters_exact_v1",
+        "id": "HIST-20261023-22-ANCHOR-QUEUE",
+        "git_blob": "056ec0e6ba14a6f55dab174eb1038dcadc165027",
+        "expected_chars": 1566,
+        "actual_chars": 1566,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_source_security_and_audit_chapters_exact_v1",
+        "id": "HIST-20261023-SYNTHETIC-20",
+        "git_blob": "e1e4d9639b4cf33e6fc429a14ef437f29b344c9c",
+        "expected_chars": 3374,
+        "actual_chars": 3374,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_6_source_security_and_audit_chapters_exact_v1",
+        "id": "HIST-20261023-MIRROR-SYNTHETIC-6",
+        "git_blob": "1f5d0f0eab4b47314e239d7ecd001aeac6a10e96",
+        "expected_chars": 1861,
+        "actual_chars": 1861,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_2_t12_edge_r2_replay_fixtures_v1",
+        "id": "HIST-20261023-T12-EDGE-R2-12",
+        "git_blob": "bd4cd6b0d9694eb684eb6f60548a48c504afb8f5",
+        "expected_chars": 3261,
+        "actual_chars": 3261,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_2_t12_edge_r2_replay_fixtures_v1",
+        "id": "HIST-20261023-T12-REPLAY-4",
+        "git_blob": "018e6eb93c9cf78158237b0896b15373a6ddfa3e",
+        "expected_chars": 2527,
+        "actual_chars": 2527,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_2_edge_revocation_hmac_history_exact_v1",
+        "id": "HIST-20261023-EDGE-REVOCATION-R2-DIGEST-12",
+        "git_blob": "31584ac0856abbf45d7569c00d50b4bb806d4222",
+        "expected_chars": 2973,
+        "actual_chars": 2973,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_2_edge_revocation_hmac_history_exact_v1",
+        "id": "HIST-20261023-EDGE-HMAC-IAT-EXCHANGE-17",
+        "git_blob": "f0ccfa16ff67d100baa134d3092db7f99809b02f",
+        "expected_chars": 3429,
+        "actual_chars": 3429,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_7_r2_entry645_offline_audit_exact_v1",
+        "id": "HIST-20261023-ENTRY645-R2-RAW-URL-4",
+        "git_blob": "f52483d3b6bef4bed10c0123cf4f25cd15157935",
+        "expected_chars": 2976,
+        "actual_chars": 2976,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_7_r2_entry645_offline_audit_exact_v1",
+        "id": "HIST-20261023-ENTRY645-POSTFLIGHT-7",
+        "git_blob": "e38f988d21c3ab3e70bb24626fe16a7761f8396e",
+        "expected_chars": 3499,
+        "actual_chars": 3499,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_7_r2_entry645_offline_audit_exact_v1",
+        "id": "HIST-20261023-R2-HEALTH-404-8",
+        "git_blob": "5c02b16d89fcd6bc1b42016bbaa5c91fb2c757a9",
+        "expected_chars": 2686,
+        "actual_chars": 2686,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_7_r2_entry645_offline_audit_exact_v1",
+        "id": "HIST-20261023-ENTRY645-ROLLBACK-ACK-8",
+        "git_blob": "1153f0601644c787beb4a0f4cefe831dfd8e9cfa",
+        "expected_chars": 3460,
+        "actual_chars": 3460,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_7_r2_entry645_offline_audit_exact_v1",
+        "id": "HIST-20261023-ENTRY645-ACTIVATE-TOCTOU-6",
+        "git_blob": "45869537eabcbe6ae96ebae8dade62f15a34db92",
+        "expected_chars": 3287,
+        "actual_chars": 3287,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_7_r2_entry645_offline_audit_exact_v1",
+        "id": "HIST-20261024-ENTRY645-THIRDPARTY-FILES-15",
+        "git_blob": "ee82e0f52f361452d76ce5991b7a051e22caa4d3",
+        "expected_chars": 4391,
+        "actual_chars": 4391,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_7_r2_entry645_offline_audit_exact_v1",
+        "id": "HIST-20261024-ENTRY645-INHERIT-DUPLICATE-8",
+        "git_blob": "443bf1e5068727374a124f0beacd7073b1dcf3da",
+        "expected_chars": 4020,
+        "actual_chars": 4020,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_3_t12_edge_r2_identity_source_delta_v1",
+        "id": "HIST-20261023-T12-ACK-EDGE-DELTA",
+        "git_blob": "8ec9595fe766e0c2862fe31dbe735ef84c979db3",
+        "expected_chars": 2297,
+        "actual_chars": 2297,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_3_t12_edge_r2_identity_source_delta_v1",
+        "id": "HIST-20261023-R2-PROVENANCE-DELTA",
+        "git_blob": "64137edcaab1b4ca6f991cb2e4743460b3b7f8df",
+        "expected_chars": 2633,
+        "actual_chars": 2633,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261024_3_t12_edge_r2_identity_source_delta_v1",
+        "id": "HIST-20261023-T12-KEY-CUSTOMER-IDENTITY-DELTA",
+        "git_blob": "34b62fd9807823763320a245dfea6c28ffce777d",
+        "expected_chars": 2057,
+        "actual_chars": 2057,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261025_four_historical_book_agent_checkpoints_v1",
+        "id": "HIST-20261023-71-TRANSFER-CHECKPOINT",
+        "git_blob": "ef50c45d11b4aff41a5520d4e7d5ff5e659207b8",
+        "expected_chars": 2447,
+        "actual_chars": 2447,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261025_four_historical_book_agent_checkpoints_v1",
+        "id": "HIST-20261023-ENTRY679-RESIDUAL-GATE",
+        "git_blob": "10d220efc922c91d21d93409051bc0bf34810752",
+        "expected_chars": 2181,
+        "actual_chars": 2181,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261025_four_historical_book_agent_checkpoints_v1",
+        "id": "HIST-20261023-ENTRY679-PR-PROVENANCE",
+        "git_blob": "ca22eb30d61e7a5c94d90e724e579113ad2689fa",
+        "expected_chars": 2147,
+        "actual_chars": 2147,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      },
+      {
+        "key": "migration_20261025_four_historical_book_agent_checkpoints_v1",
+        "id": "HIST-20261023-ENTRY680681-SHA-CI",
+        "git_blob": "f00d6bf2895181cac5a6d41ee8536d32f7ccc2f0",
+        "expected_chars": 2194,
+        "actual_chars": 2194,
+        "exact_length": true,
+        "catalog_matches": 1,
+        "master_matches": 0,
+        "status": "PRESERVED_EXACT"
+      }
+    ]
+  }
+}
