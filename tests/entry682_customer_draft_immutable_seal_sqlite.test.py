@@ -17,12 +17,14 @@ def sql(name):
 SEAL=sql('CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0')
 READ=sql('CUSTOMER_DRAFT_SEAL_SCOPED_READBACK_SQL_V0')
 MIGRATION=(ROOT/'cloudflare-d1/migrations/0039_customer_portal_native_draft_seal_v1.sql').read_text()
+QUARANTINE=(ROOT/'cloudflare-d1/migrations/0040_customer_portal_native_file_quarantine_v1.sql').read_text()
 class ImmutableDraftSealSqlite(unittest.TestCase):
  def setUp(self):
   self.fx=f.PrivateNativeFileSqlite(methodName='test_01_owned_reservation_is_pending_then_ready_only_on_finalize')
   self.fx.setUp()
   self.db=self.fx.db
   self.db.executescript(MIGRATION)
+  self.db.executescript(QUARANTINE)
  def tearDown(self):self.db.close()
  def seal(self,token=f.MAC,draft=f.DRAFT,now=f.NOW):
   return self.db.execute(SEAL,(now,draft,token,now,now)).rowcount
@@ -135,4 +137,56 @@ class ImmutableDraftSealSqlite(unittest.TestCase):
   self.assertEqual(self.count(),1)
   with self.assertRaises(sqlite3.DatabaseError):
    self.db.execute('DELETE FROM customer_portal_native_draft_items_v1 WHERE draft_id=?',(f.DRAFT,))
+
+ def test_10_two_independent_items_keep_notes_ordinals_and_exact_private_refs_in_one_seal(self):
+  second='CDI-'+'9'*32
+  self.db.execute("""INSERT INTO customer_portal_native_draft_items_v1
+    (item_id,draft_id,request_key,payload_mac_hex,ordinal,department,item_name,qty,
+     notes,heat_press,fly_print,created_at_ms)
+    VALUES (?,?,?, ?,2,'ليزر','SECOND ITEM',3,'distinct notes',0,0,?)""",
+    (second,f.DRAFT,'dd'*16,'b'*64,f.NOW))
+  self.assertEqual(self.fx.reserve(),1)
+  self.assertEqual(self.fx.finalize(),1)
+  self.assertEqual(self.fx.reserve(number=2,item=second,key='ee'*16),1)
+  self.assertEqual(self.fx.finalize(number=2,item=second,key='ee'*16),1)
+  before=self.order_count()
+  self.assertEqual(self.seal(),1)
+  snap=json.loads(self.read()['snapshotJson'])
+  self.assertEqual([(r[0],r[1],r[2],r[4],r[5]) for r in snap[6]],
+    [(f.ITEM,1,'طباعة',1,''),(second,2,'ليزر',3,'distinct notes')])
+  self.assertEqual({(r[0],r[1],r[4],r[5]) for r in snap[7]},
+    {('CDF-'+format(1,'032x'),f.ITEM,f.CHECKSUM,'customer-drafts/CDF-'+format(1,'032x')),
+     ('CDF-'+format(2,'032x'),second,f.CHECKSUM,'customer-drafts/CDF-'+format(2,'032x'))})
+  self.assertEqual(self.order_count(),before)
+ def test_11_ready_file_without_exact_immutable_quarantine_cannot_seal(self):
+  self.assertEqual(self.fx.reserve(),1)
+  self.assertEqual(self.fx.finalize(),1)
+  # Explicitly simulate historical damage in disposable fixture, not production.
+  self.db.execute("DROP TRIGGER trg_customer_native_quarantine_no_update_v1")
+  self.db.execute("UPDATE customer_portal_native_file_quarantine_v1 SET sha256_hex=?",
+    ('d'*64,))
+  self.assertEqual(self.seal(),0)
+  self.assertEqual(self.count(),0)
+ def test_12_missing_quarantine_row_cannot_be_sealed_even_if_ready(self):
+  self.assertEqual(self.fx.reserve(),1)
+  self.assertEqual(self.fx.finalize(),1)
+  # Explicitly simulate corruption in disposable fixture only.
+  self.db.execute("DROP TRIGGER trg_customer_native_quarantine_no_delete_v1")
+  self.db.execute("DELETE FROM customer_portal_native_file_quarantine_v1")
+  self.assertEqual(self.seal(),0)
+  self.assertEqual(self.count(),0)
+ def test_13_independently_valid_FKs_reverse_item_scope_cannot_be_silently_omitted(self):
+  # A real row whose draft/owner are C2 but item is C1. All individual FKs
+  # match existing rows, original seal's WHERE f.draft_id=C1 omitted it.
+  f_id='CDF-'+'7'*32
+  self.db.execute("""INSERT INTO customer_portal_native_draft_files_v1
+    (file_id,draft_id,item_id,customer_id,request_key,sha256_hex,content_type,byte_size,
+     r2_object_key,state,created_at_ms,updated_at_ms)
+    VALUES (?,?,?,'C2',?,?, 'image/png',1024,?,'READY',?,?)""",
+    (f_id,f.OTHER_DRAFT,f.ITEM,'ee'*16,'b'*64,'customer-drafts/'+f_id,f.NOW,f.NOW))
+  self.assertEqual(self.db.execute("SELECT COUNT(*) FROM customer_portal_native_draft_files_v1 WHERE draft_id=?",
+    (f.DRAFT,)).fetchone()[0],0)
+  self.assertEqual(self.seal(),0)
+  self.assertEqual(self.seal(token=f.OTHER_MAC,draft=f.OTHER_DRAFT),0)
+  self.assertEqual(self.count(),0)
 if __name__=='__main__':unittest.main()

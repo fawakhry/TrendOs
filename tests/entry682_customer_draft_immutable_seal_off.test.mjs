@@ -28,6 +28,13 @@ test('atomic single SQL insert only: exact draft authority and all R2 files READ
  assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/c\.source='cloud-native'/);
  assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/t12_prod_request_ledger/);
  assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/f\.state<>'READY'/);
+ assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/f\.draft_id=d\.draft_id OR i\.draft_id=d\.draft_id/);
+ assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/customer_portal_native_file_quarantine_v1 q/);
+ assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/q\.file_id IS NULL/);
+ assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/q\.sha256_hex<>f\.sha256_hex/);
+ assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/q\.print_release_authorized<>0/);
+ assert.equal(CUSTOMER_DRAFT_SEAL_POLICY_V0.exactQuarantineScopeRequiredForNewSeal,true);
+ assert.equal(CUSTOMER_DRAFT_SEAL_POLICY_V0.recertifiesPreviouslyStoredSeals,false);
  assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/ORDER BY ordinal ASC/);
  assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/ORDER BY item_id,file_id/);
  assert.match(CUSTOMER_DRAFT_SEAL_INSERT_SQL_V0,/GROUP BY f\.item_id HAVING COUNT\(\*\)>5/);

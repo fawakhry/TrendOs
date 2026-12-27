@@ -1,6 +1,8 @@
 /* Entry682 — source-only internal D1 draft seal, NOT a public route.
  * One INSERT...SELECT statement takes a coherent SQL snapshot and installs
- * the immutable seal. Database triggers block all later staging mutations.
+ * the immutable seal. A draft-associated file must have exact quarantine
+ * provenance even if READY; reverse item/draft scope cannot be omitted.
+ * Database triggers block all later staging mutations.
  * This is NOT a T12 official writer, file-body verification, or authorization
  * for a customer to submit an order. No production/staging activation.
  */
@@ -64,10 +66,32 @@ SELECT d.draft_id,a.customer_id,
    AND NOT EXISTS(
       SELECT 1 FROM customer_portal_native_draft_files_v1 f
       LEFT JOIN customer_portal_native_draft_items_v1 i ON i.item_id=f.item_id
-      WHERE f.draft_id=d.draft_id AND
-        (f.state<>'READY' OR f.customer_id<>d.customer_id OR i.item_id IS NULL
-         OR i.draft_id<>d.draft_id OR
-         f.r2_object_key<>'customer-drafts/' || f.file_id))
+      LEFT JOIN customer_portal_native_file_quarantine_v1 q ON q.file_id=f.file_id
+      WHERE (f.draft_id=d.draft_id OR i.draft_id=d.draft_id) AND
+        (f.state<>'READY' OR f.draft_id<>d.draft_id OR f.customer_id<>d.customer_id
+         OR i.item_id IS NULL OR i.draft_id<>d.draft_id
+         OR f.r2_object_key<>'customer-drafts/' || f.file_id
+         OR q.file_id IS NULL OR q.customer_id<>d.customer_id
+         OR q.draft_id<>d.draft_id OR q.item_id<>f.item_id
+         OR q.sha256_hex<>f.sha256_hex OR q.byte_size<>f.byte_size
+         OR q.content_type<>f.content_type OR q.created_at_ms<>f.created_at_ms
+         OR q.disposition<>'QUARANTINED' OR q.scan_completed<>0
+         OR q.print_release_authorized<>0))
+   AND NOT EXISTS(
+      SELECT 1 FROM customer_portal_native_file_quarantine_v1 q
+      LEFT JOIN customer_portal_native_draft_files_v1 f ON f.file_id=q.file_id
+      LEFT JOIN customer_portal_native_draft_items_v1 qi ON qi.item_id=q.item_id
+      LEFT JOIN customer_portal_native_draft_items_v1 fi ON fi.item_id=f.item_id
+      WHERE (q.draft_id=d.draft_id OR qi.draft_id=d.draft_id
+          OR f.draft_id=d.draft_id OR fi.draft_id=d.draft_id) AND
+        (f.file_id IS NULL OR qi.item_id IS NULL OR fi.item_id IS NULL
+         OR q.draft_id<>d.draft_id OR q.customer_id<>d.customer_id
+         OR f.draft_id<>d.draft_id OR f.customer_id<>d.customer_id
+         OR qi.draft_id<>d.draft_id OR fi.draft_id<>d.draft_id
+         OR q.item_id<>f.item_id OR q.sha256_hex<>f.sha256_hex
+         OR q.byte_size<>f.byte_size OR q.content_type<>f.content_type
+         OR q.created_at_ms<>f.created_at_ms OR q.disposition<>'QUARANTINED'
+         OR q.scan_completed<>0 OR q.print_release_authorized<>0))
    AND NOT EXISTS(
      SELECT 1 FROM customer_portal_native_draft_files_v1 f
       WHERE f.draft_id=d.draft_id GROUP BY f.item_id HAVING COUNT(*)>5)
@@ -94,6 +118,7 @@ export const CUSTOMER_DRAFT_SEAL_POLICY_V0=Object.freeze({
  sourceOnly:true,workerEntryWired:false,httpRouteAvailable:false,
  internalAuthorizerAvailable:false,productionSealInsertAuthorized:false,
  sealUsesSingleSqlInsertSelect:true,d1TriggersBlockDraftMutation:true,
+ exactQuarantineScopeRequiredForNewSeal:true,recertifiesPreviouslyStoredSeals:false,
  t12OfficialOrderWriterCalled:false,r2BodyHashVerified:false,
  immutableDraftSnapshotAfterSealing:true,productionRelease:'NO_GO'
 });
