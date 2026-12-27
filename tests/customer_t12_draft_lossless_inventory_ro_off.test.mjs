@@ -6,6 +6,7 @@ import {
   inspectNativeCustomerDraftFullInventoryInternalV0 as inspect,
   T12_DRAFT_INVENTORY_FILES_SQL_V0 as FILES_SQL,
   T12_DRAFT_INVENTORY_QUARANTINE_SQL_V0 as QUAR_SQL,
+  T12_DRAFT_INVENTORY_RAW_COUNTS_SQL_V0 as RAW_SQL,
 } from '../cloudflare-d1/customer-stage/t12-draft-lossless-inventory-ro-internal-v0.mjs';
 
 const NOW=1793393000000, SECRET='synthetic-only-32-byte-customer-native-session-T12-2026';
@@ -37,19 +38,21 @@ function mock(options={}){
       customerPhone:'PRIVATE_PHONE',
       customerSource:'cloud-native'},
     items:[item()],
-    files:[],quarantine:[],ledger:[],
+    files:[],quarantine:[],ledger:[],raw:null,
     revoked:false,changeAfterFirstBatch:false,
     ...structuredClone(options)
   };
   const calls={batches:0,sessionReads:0,readFiles:0,writes:0};
+  const getRows=key=>key==='raw'?fixture.raw??[{rawItemCount:fixture.items.length,
+    rawFileCount:fixture.files.length,rawQuarantineCount:fixture.quarantine.length}]:fixture[key];
   const db={prepare(sql){
-    const mode=sql===FILES_SQL?'files':sql===QUAR_SQL?'quarantine':
+    const mode=sql===FILES_SQL?'files':sql===QUAR_SQL?'quarantine':sql===RAW_SQL?'raw':
       sql.includes('FROM customer_portal_native_draft_items_v1 i')?'items':
       sql.includes('JOIN t12_prod_request_ledger l')?'ledger':
       sql.includes('FROM customer_portal_native_drafts_v1 d')?'owner':'unknown';
     assert.notEqual(mode,'unknown','Only existing owner/items/ledger or new files/quarantine SQL permitted');
     return {bind(...params){
-      if(mode==='files'||mode==='quarantine'){
+      if(mode==='files'||mode==='quarantine'||mode==='raw'){
         assert.equal(params[0],DRAFT);
         assert.equal(params[1],C1);
       }
@@ -69,21 +72,21 @@ function mock(options={}){
     }};
   },async batch(statements){
     calls.batches++;
-    assert.equal(statements.length,5);
+    assert.equal(statements.length,6);
     assert.deepEqual(statements.map(s=>s.__source),[
-      'owner','items','ledger','files','quarantine']);
+      'owner','items','ledger','files','quarantine','raw']);
     if(fixture.revoked||fixture.changeAfterFirstBatch&&calls.batches>1){
       return statements.map(s=>({
         success:true,
         results:s.__source==='owner'
           ? (fixture.revoked?[]:[{...fixture.owner,draftState:'SUBMITTED'}])
-          : structuredClone(fixture[s.__source])
+          : structuredClone(getRows(s.__source))
       }));
     }
     return statements.map(s=>({
       success:true,results:s.__source==='owner'
         ?[structuredClone(fixture.owner)]
-        :structuredClone(fixture[s.__source])
+        :structuredClone(getRows(s.__source))
     }));
   }};
   return {fixture,calls,db};
@@ -128,7 +131,11 @@ test('two independent items with 3 READY QUARANTINED files observed without losi
   assert.equal(r.itemCount,2);assert.equal(r.quarantinedFileCount,3);
   assert.equal(r.allFilesQuarantined,true);
   assert.equal(r.oneItemWithoutFilePreflightCandidate,false);
-  assert.equal(r.needsAttachmentMalwareAttestation,true);safe(r);
+  assert.equal(r.needsAttachmentMalwareAttestation,true);
+  assert.equal(r.rawDraftRowCountsReconciled,true);
+  assert.deepEqual(r.currentWriterStructuralBlockers,[
+    'INDEPENDENT_MULTI_ITEM_WRITER_REQUIRED','REPEATED_DEPARTMENT_LANE_CLAIM_REQUIRED',
+    'PRIVATE_ATTACHMENT_REFERENCE_AND_ATTESTATION_REQUIRED']);safe(r);
 });
 test('all fifty distinct items supported in inventory without issuing T12 order',async()=>{
   const x=mock({items:Array.from({length:50},(_,i)=>item(i+1))});
@@ -200,4 +207,25 @@ test('missing transaction batches, bad clock and malformed session fail closed',
   assert.equal(r.code,'T12_DRAFT_INVENTORY_CLOCK_DRIFT');safe(r);
   r=await run(mock(),{token:'wrong'});
   assert.equal(r.code,'T12_DRAFT_INVENTORY_INPUT_OR_BINDINGS_DENIED');safe(r);
+});
+
+test('scope joins cannot silently omit foreign-owner/mismatched-item raw rows',async()=>{
+  for(const raw of [
+    [{rawItemCount:1,rawFileCount:1,rawQuarantineCount:1}],
+    [{rawItemCount:1,rawFileCount:0,rawQuarantineCount:1}],
+    [{rawItemCount:2,rawFileCount:0,rawQuarantineCount:0}],
+    [{rawItemCount:1,rawFileCount:'0',rawQuarantineCount:0}],
+    [],[{},{}]
+  ]){
+    const r=await run(mock({raw}));
+    assert.equal(r.code,'T12_DRAFT_INVENTORY_RAW_SCOPE_MISMATCH');safe(r);
+  }
+});
+test('distinct notes and mixed multi-item partition are explicitly not supported by the current writer',async()=>{
+  const r=await run(mock({items:[item(1,{notes:'first'}),item(2,{department:'ليزر',notes:'second'})]}));
+  assert.equal(r.success,true);
+  assert.equal(r.oneItemWithoutFilePreflightCandidate,false);
+  assert.deepEqual(r.currentWriterStructuralBlockers,[
+    'INDEPENDENT_MULTI_ITEM_WRITER_REQUIRED','PER_ITEM_NOTES_PERSISTENCE_REQUIRED']);
+  safe(r);
 });
