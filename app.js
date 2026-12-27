@@ -1,3 +1,26 @@
+/* Owner legacy web accounting retirement: UI-only; do not touch debt/history or native authority. */
+(function() {
+  "use strict";
+  const notice = "برنامج الحسابات القديم (ويب) متوقف. استخدم EasyStore Windows الجديد مباشرة؛ الربط مع TrendOS لم يكتمل بعد.";
+  window.trendosLegacyWebAccountingBlocked = function(showNotice) {
+    if (window.MATBAGY_LEGACY_WEB_ACCOUNTING_RETIRED === false) return false;
+    if (showNotice !== false) window.alert(notice);
+    return true;
+  };
+  const oldEntry = [
+    "#accountingBtn", "#accountingDayCloseBtn", "#p30GaberCalcMainBtn", "#runAccountingCloseBtn",
+    ".wa-invoice-menu", ".wa-invoice-collect", ".wa-invoice-pricing", ".invoice-open",
+    ".wa-invoice-copy", ".wa-invoice-pdf", ".wa-invoice-image", "#invoiceOpenEasyLaserBtn",
+    "#saveAndOpenFinalInvoiceBtn", "#v1904SaveRowsOpenFinalBtn",
+    "#clientInvoiceMenu", ".clientInvoiceMenu", '[onclick*="toggleClientInvoiceMenu"]'
+  ].join(",");
+  // Earliest window capture runs before all legacy document/window click handlers.
+  window.addEventListener("click", function(ev) {
+    if (!ev.target || !ev.target.closest || !ev.target.closest(oldEntry)) return;
+    if (!window.trendosLegacyWebAccountingBlocked(true)) return;
+    ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+  }, true);
+})();
 (function () {
   "use strict";
 
@@ -822,6 +845,7 @@ Trend Mall`;
   }
 
   function openAccountingPanel() {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     if (!canOpenAccounting()) {
       alert("حسابات مطبعجي غير مفعلة لهذا المستخدم.");
       return;
@@ -4603,6 +4627,7 @@ Trend Mall`;
   }
 
   async function runAccountingCloseV1931() {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     if (!confirm("سيتم تقفيل العهد والليزر والطباعة والإجمالي بموافقة واحدة بعد فحص الموانع. هل تريد المتابعة؟")) return;
     await runTrendMasterAction("runAccountingDayAutomationV1921", { confirm: "RUN_SAFE_DAY_CLOSE" });
   }
@@ -5858,6 +5883,7 @@ Trend Mall`;
   }
 
   function shouldOpenInvoiceAfterStatus(newStatus, oldStatus) {
+    if (window.trendosLegacyWebAccountingBlocked(false)) return false;
     const n = text(newStatus);
     const o = text(oldStatus);
     return (n === "جاهز للاستلام" || n === "تم التسليم") && n !== o;
@@ -5918,6 +5944,7 @@ Trend Mall`;
   }
 
   function openEasyStoreLaserForInvoice() {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     const row = state.invoiceRow || {};
     const customer = encodeURIComponent(($("invoiceCustomer") || {}).value || row.customer || "");
     const orderId = encodeURIComponent(($("invoiceOrderId") || {}).value || row.orderId || "");
@@ -5928,6 +5955,7 @@ Trend Mall`;
   }
 
   async function openInvoiceModal(row) {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     state.invoiceRow = row || null;
     const modal = $("invoiceModal");
     if (!modal || !row) return;
@@ -8239,6 +8267,7 @@ Trend Mall`;
   }
 
   function patch19OpenEasyStoreAccounting() {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     const mode = currentAccountingMode ? currentAccountingMode() : patch19UserMode();
     const url = text(window.MATBAGY_EASY_STORE_URL || "").trim();
     if (!url) {
@@ -8257,6 +8286,7 @@ Trend Mall`;
   }
 
   function openAccountingPanel() {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     patch19OpenEasyStoreAccounting();
   }
 
@@ -8337,6 +8367,7 @@ Trend Mall`;
   }
 
   async function patch19OpenInvoicePdf(row) {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     await patch19EnsureAccountingLoaded();
     const html = patch19PrintableInvoiceHtml(row);
     const w = window.open("", "Matbagy_Customer_Invoice");
@@ -8345,6 +8376,7 @@ Trend Mall`;
   }
 
   async function patch19DownloadInvoiceImage(row) {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     await patch19EnsureAccountingLoaded();
     const inv = patch19InvoiceDataForOrder(row);
     const canvas = document.createElement("canvas");
@@ -8371,6 +8403,7 @@ Trend Mall`;
   }
 
   async function patch19CopyInvoiceAndOpenWhatsApp(row) {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     await patch19EnsureAccountingLoaded();
     const message = patch19InvoiceText(row) + "\n\nتم تجهيز فاتورتك، ويمكن إرسالها لك PDF أو صورة.";
     const copied = await copyWhatsAppMessage(row.customerPhone, message);
@@ -8378,6 +8411,7 @@ Trend Mall`;
   }
 
   function patch28OpenEasyStoreInvoice(row) {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     row = row || {};
     const mode = currentAccountingMode ? currentAccountingMode() : patch19UserMode();
     const url = text(window.MATBAGY_EASY_STORE_URL || "").trim();
@@ -8505,6 +8539,7 @@ Trend Mall`;
   };
 
   patch19OpenEasyStoreAccounting = function () {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     const mode = currentAccountingMode ? currentAccountingMode() : patch19UserMode();
     const userMode = patch19UserMode ? patch19UserMode() : mode;
     const url = text(window.MATBAGY_EASY_STORE_URL || "").trim();
@@ -8523,6 +8558,7 @@ Trend Mall`;
   };
 
   openAccountingPanel = function () {
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     patch19OpenEasyStoreAccounting();
   };
 
@@ -9003,6 +9039,7 @@ Trend Mall`;
     return openTool(window.MATBAGY_SHEETS_URL || 'https://fawakhry.github.io/Matbagy/?from=trendos', 'Matbagy_Sheets', {tool:'sheets'});
   };
   window.openMatbagyEasyStoreAccounting = function(){
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     return openTool(window.MATBAGY_EASY_STORE_URL || 'https://fawakhry.github.io/EasyStore/', 'EasyStore_Matbagy', {tool:'easystore', mode:'accounting'});
   };
 
@@ -9292,6 +9329,7 @@ window.MATBAGY_PATCH_28 = "Mutual Invoice + Client Invoice Menu + EasyStore pull
     fillCatalog(row);
   }
   function openEasyStoreLaser(row){
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     var base = String(window.MATBAGY_EASY_STORE_URL || 'https://fawakhry.github.io/EasyStore/').trim();
     var u = new URL(base, location.href);
     var cu = currentUser();
@@ -9357,6 +9395,7 @@ window.MATBAGY_PATCH_28 = "Mutual Invoice + Client Invoice Menu + EasyStore pull
     finally{ if(btn){btn.disabled=false; btn.textContent='تسجيل البند';} }
   }
   function openFinalInvoice(row){
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     row = row || window.MATBAGY_P30_INVOICE_ROW || {};
     var base = String(window.MATBAGY_EASY_STORE_URL || 'https://fawakhry.github.io/EasyStore/').trim();
     var u = new URL(base, location.href); var cu = currentUser();
@@ -9367,6 +9406,7 @@ window.MATBAGY_PATCH_28 = "Mutual Invoice + Client Invoice Menu + EasyStore pull
     window.open(u.toString(), 'Matbagy_EasyStore_Invoice');
   }
   function openInvoice(row){
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     row = row || {};
     window.MATBAGY_P30_INVOICE_ROW = row;
     var modal = ensureInvoiceModal();
@@ -9461,6 +9501,7 @@ window.MATBAGY_PATCH_28 = "Mutual Invoice + Client Invoice Menu + EasyStore pull
   }
   function easyStoreBase(){ return txt(window.MATBAGY_EASY_STORE_URL || 'https://fawakhry.github.io/EasyStore/'); }
   function openEasyStore(params, windowName){
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     var base = easyStoreBase();
     if(!base){ alert('رابط EasyStore غير مضبوط في config.js'); return false; }
     var u = new URL(base, location.href);
@@ -9483,6 +9524,7 @@ window.MATBAGY_PATCH_28 = "Mutual Invoice + Client Invoice Menu + EasyStore pull
   }
 
   window.openMatbagyEasyStoreAccounting = function(){
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     var mode = userMode();
     if(mode === 'laser') return openEasyStore({screen:'dept', mode:'laser', department:'ليزر', laserAi:'1'}, 'Matbagy_EasyStore_Gaber');
     if(mode === 'print') return openEasyStore({screen:'dept', mode:'print', department:'طباعة'}, 'Matbagy_EasyStore_Wael');
@@ -10879,6 +10921,7 @@ window.MATBAGY_V1886_PRODUCT_CATALOG_ONLY = true;
     }
   }
   function openFinalInvoice(row){
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     row = row || window.MATBAGY_V1904_INVOICE_ROW || {};
     var base = String(window.MATBAGY_EASY_STORE_URL || 'https://fawakhry.github.io/EasyStore/').trim();
     try{
@@ -10893,6 +10936,7 @@ window.MATBAGY_V1886_PRODUCT_CATALOG_ONLY = true;
   }
   function closeModal(){ var m=$('invoiceRowsModal'); if(m) m.classList.add('hidden'); }
   async function openRowsInvoice(row){
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     row = row || {};
     window.MATBAGY_V1904_INVOICE_ROW = row;
     var modal = ensureModal();
@@ -11403,6 +11447,7 @@ window.MATBAGY_V1886_PRODUCT_CATALOG_ONLY = true;
     return true;
   }
   function openAccounting(dayClose){
+    if (window.trendosLegacyWebAccountingBlocked(true)) return false;
     var u=sessionUser(),mode=roleMode(),base=txt(window.MATBAGY_EASY_STORE_URL||'https://fawakhry.github.io/EasyStore/');
     if(!u.username&&!u.name){alert('سجل دخول الموظف الأول.');return false;}
     if(!u.token){alert('انتهت جلسة الموظف. سجل الدخول في TrendOS مرة أخرى ثم افتح الحسابات.');return false;}
@@ -11419,11 +11464,11 @@ window.MATBAGY_V1886_PRODUCT_CATALOG_ONLY = true;
   }
   function mount(){
     var account=$('accountingBtn');
-    if(account){account.textContent='💰 الحسابات';account.title='يفتح شاشة الحسابات المناسبة لصلاحيتك تلقائيًا';}
+    if(account){account.textContent=window.trendosLegacyWebAccountingBlocked(false)?'💰 الحسابات Windows — غير مربوط':'💰 الحسابات';account.title=window.trendosLegacyWebAccountingBlocked(false)?'برنامج حسابات الويب متوقف؛ استخدم Windows مباشر':'يفتح شاشة الحسابات المناسبة لصلاحيتك تلقائيًا';}
     var top=account&&account.parentElement,day=$('accountingDayCloseBtn');
     if(roleMode()==='admin'&&top){
       if(!day){day=document.createElement('button');day.id='accountingDayCloseBtn';day.type='button';day.className='ghost quick-tool-btn accounting-day-close-btn';if(account.nextSibling)top.insertBefore(day,account.nextSibling);else top.appendChild(day);}
-      day.textContent='✅ متابعة وتقفيل اليوم';day.title='يفتح مركز المراجعة الآلية والتقفيل الكامل';day.classList.remove('hidden');
+      day.textContent='✅ متابعة وتقفيل اليوم';day.title='يفتح مركز المراجعة الآلية والتقفيل الكامل';day.classList.toggle('hidden',window.trendosLegacyWebAccountingBlocked(false));
     }else if(day)day.classList.add('hidden');
     var live=$('liveStatus');if(live)live.textContent='تحديث آمن تلقائي كل 3 دقائق عند عدم وجود نموذج مفتوح';
   }

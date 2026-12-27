@@ -14,6 +14,7 @@
   var batchInflight = null;
   var lastContext = null;
   var oldApi = null;
+  var latestArchiveKey = null;
 
   function txt(v){ return String(v == null ? '' : v); }
   function esc(v){ return txt(v).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];}); }
@@ -37,10 +38,30 @@
       archiveQuery:(params&&params.archiveQuery)||((window.trendosState||window.state||{}).archiveQuery)||''
     });
   }
-  function requestPanel(panel,params){if(typeof window.trendosEmployeeApiV1!=='function')return Promise.reject(new Error('Cloud dispatcher غير جاهز.'));return window.trendosEmployeeApiV1(PANEL_ACTION,Object.assign({},params||{},{panel:panel})).then(function(data){if(!data||data.success===false)throw new Error((data&&data.message)||'تعذر تحميل القسم.');return data;});}
+  function requestPanel(panel,params){
+    if(typeof window.trendosEmployeeApiV1!=='function')return Promise.reject(new Error('Cloud dispatcher غير جاهز.'));
+    if(panel==='archive'){
+      // The existing Native Core center has the archive page; the legacy
+      // progressive per-panel action is retired. Use only its authorized slice.
+      var role=txt(((window.trendosState||window.state||{}).user||{}).role).toLowerCase();
+      if(role!=='admin'&&role!=='service')return Promise.resolve({success:true,archive:{success:true,rows:[],pagination:{page:1,totalPages:1,totalRows:0}},permissions:{canManageArchive:false},nativeArchiveReadOnly:true});
+      var mode=txt(window.MATBAGY_EMPLOYEE_CORE_CUTOVER_MODE).toUpperCase();
+      if((mode!=='GENERAL'&&mode!=='READONLY')||window.MATBAGY_EMPLOYEE_NATIVE_AUTH_V1!==true)
+        return Promise.reject(new Error('مسار الأرشيف السحابي غير جاهز.'));
+      return window.trendosEmployeeApiV1(LEGACY_ACTION,cleanContext(params)).then(function(data){
+        if(!data||data.success!==true||data.version!=='ENTRY614_D1_EMPLOYEE_CORE_V1'||!data.archive||data.archive.success!==true)
+          throw new Error('تعذر تأكيد قراءة الأرشيف من Native Core.');
+        if(!data.permissions||data.permissions.canManageArchive!==true)
+          return {success:true,archive:{success:true,rows:[],pagination:{page:1,totalPages:1,totalRows:0}},permissions:{canManageArchive:false},nativeArchiveReadOnly:true};
+        return {success:true,archive:data.archive,permissions:{canManageArchive:true},nativeArchiveReadOnly:true};
+      });
+    }
+    return window.trendosEmployeeApiV1(PANEL_ACTION,Object.assign({},params||{},{panel:panel})).then(function(data){if(!data||data.success===false)throw new Error((data&&data.message)||'تعذر تحميل القسم.');return data;});
+  }
   function readPanel(panel,params,options){
     params=cleanContext(params); options=options||{};
     var key=cacheKey(panel,params);
+    if(panel==='archive')latestArchiveKey=key;
     if(inflight[key]) return inflight[key];
     var maxAttempts=Math.max(1,Math.min(2,Number(options.maxAttempts||2)||2));
     var promise=(async function(){
@@ -50,6 +71,7 @@
           var data=await requestPanel(panel,params);
           var stamp=Date.now();
           lastGood[key]={data:data,updatedAt:stamp};
+          if(panel==='archive'&&latestArchiveKey&&latestArchiveKey!==key)return {ok:true,data:data,updatedAt:stamp,stale:false,key:key,superseded:true};
           latest[panel]={ok:true,data:data,updatedAt:stamp,stale:false,key:key};
           return latest[panel];
         }catch(err){
@@ -59,6 +81,7 @@
         }
       }
       var cached=lastGood[key];
+      if(panel==='archive'&&latestArchiveKey!==key)return {ok:false,data:null,error:error,key:key,superseded:true};
       if(cached){
         latest[panel]={ok:false,data:cached.data,updatedAt:cached.updatedAt,stale:true,error:error,key:key};
         return latest[panel];
@@ -84,6 +107,7 @@
     var day=$('dayClosePreviewPanel');if(day&&typeof p.canCloseDay==='boolean')day.classList.toggle('hidden',!p.canCloseDay);
   }
   function renderPanel(panel,outcome){
+    if(panel==='archive'&&outcome&&(outcome.superseded||(outcome.key&&latestArchiveKey&&outcome.key!==latestArchiveKey)))return;
     var d=outcome&&outcome.data||{}; applyPermissions(d);
     if(panel==='summary'){
       var el=$('trendMasterSummary'),s=d.system||{};
@@ -96,7 +120,7 @@
       var list=$('archiveOrdersList'),pageEl=$('archivePagerText'),a=d.archive||{},rows=a.rows||[],pg=a.pagination||{},allowed=!(d.permissions&&d.permissions.canManageArchive===false);
       if(!list)return;
       if(!d.archive){list.innerHTML=errorHtml(panel,outcome&&outcome.error&&outcome.error.message);return;}
-      list.innerHTML=staleBadge(outcome)+(!allowed?'<div class="dash-empty">الأرشيف متاح للإدارة وخدمة العملاء.</div>':(!rows.length?'<div class="dash-empty">لا توجد أوردرات مؤرشفة مطابقة.</div>':rows.map(function(row){var meta=[row.customer,row.department,row.itemName,(row.lineCount||0)+' بند',row.archivedAt?'أُرشف '+row.archivedAt:''].filter(Boolean).join(' — ');return listItem('أوردر '+row.orderId,meta,'<button class="ghost restore-archive-order" data-order-id="'+esc(row.orderId)+'" type="button">استرجاع للتشغيل</button>','<span class="trend-score">مؤرشف</span>');}).join('')));
+      list.innerHTML=staleBadge(outcome)+(!allowed?'<div class="dash-empty">الأرشيف متاح للإدارة وخدمة العملاء.</div>':(!rows.length?'<div class="dash-empty">لا توجد أوردرات مؤرشفة مطابقة.</div>':rows.map(function(row){var meta=[row.customer,row.department,row.itemName,(row.lineCount||0)+' بند',row.archivedAt?'أُرشف '+row.archivedAt:''].filter(Boolean).join(' — ');return listItem('أوردر '+row.orderId,meta,d.nativeArchiveReadOnly?'':'<button class="ghost restore-archive-order" data-order-id="'+esc(row.orderId)+'" type="button">استرجاع للتشغيل</button>','<span class="trend-score">مؤرشف</span>');}).join('')));
       if(pageEl)pageEl.textContent=allowed?('صفحة '+(pg.page||1)+' من '+(pg.totalPages||1)+' — '+(pg.totalRows||0)+' أوردر'):'';
       var prev=$('archivePrevBtn'),next=$('archiveNextBtn');if(prev)prev.disabled=!allowed||(pg.page||1)<=1;if(next)next.disabled=!allowed||(pg.page||1)>=(pg.totalPages||1);
       return;
@@ -149,7 +173,11 @@
   }
   function launchBatch(params,forceLoading){
     params=cleanContext(params); lastContext=params;
-    if(batchInflight)return batchInflight;
+    if(batchInflight){
+      // Archive page/search can change during an unrelated panel refresh.
+      if(cacheKey('archive',params)!==latestArchiveKey){setPanelLoading('archive');return readPanel('archive',params,{maxAttempts:1}).then(function(out){renderPanel('archive',out);updateOverallStatus();return out;});}
+      return batchInflight;
+    }
     if(forceLoading!==false)PANELS.forEach(setPanelLoading);
     var jobs=PANELS.map(function(panel){return readPanel(panel,params,{maxAttempts:2}).then(function(out){renderPanel(panel,out);updateOverallStatus();return out;});});
     batchInflight=Promise.all(jobs).finally(function(){batchInflight=null;updateOverallStatus();});

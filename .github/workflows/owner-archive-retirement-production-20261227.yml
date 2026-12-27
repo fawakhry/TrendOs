@@ -1,0 +1,134 @@
+name: Owner Native archive and Windows transition - UI-only release
+on:
+  push:
+    branches: [candidate/owner-archive-desktop-retirement-20261227]
+    paths: ['.github/workflows/owner-archive-retirement-production-20261227.yml']
+permissions: {contents: read}
+concurrency:
+  group: trendos-t12-work-queue-owner-live-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BASE: 815cfdabf66f75e80fcc3f372d48761a3514ba89
+      QUALIFIED: 46317f3a0725d7c5b3008078006949ade729a553
+      UI_MANIFEST_BASE: 2da755ca910b84911378c018d050cf806d8349d5
+      PRE_UI: 80b93651-7ef9-49c1-b133-6964b607fa19
+      PRE_BACKEND: 41b6c603-a4fa-4893-99b0-c0d10deaf784
+      UI_URL: https://trendos-ui.trendmall-contact.workers.dev
+      BACKEND_URL: https://trendos-d1-api.trendmall-contact.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1,persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact candidate, no Worker changes
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 --no-tags origin "$BASE" "$QUALIFIED" "$UI_MANIFEST_BASE"
+          git diff --name-only "$QUALIFIED" HEAD >/tmp/q
+          printf '%s\n' '.github/workflows/owner-archive-retirement-production-20261227.yml' >/tmp/q-allowed
+          diff -u /tmp/q-allowed /tmp/q
+          test -z "$(git diff --name-only "$BASE" HEAD -- cloudflare-d1)"
+          git diff --name-only "$BASE" HEAD -- app.js config.js trend-master-resilience-v1931.js | sort >/tmp/ui
+          printf '%s\n' app.js config.js trend-master-resilience-v1931.js | sort >/tmp/ui-allowed
+          diff -u /tmp/ui-allowed /tmp/ui
+          node --check app.js
+          node --check config.js
+          node --check trend-master-resilience-v1931.js
+          node --test tests/owner_dashboard_drilldown.test.cjs tests/frontend_legacy_web_accounting_retirement.test.cjs tests/owner_archive_native_read.test.cjs
+          node tests/frontend_order_status_ux_02cv.test.mjs
+          node tests/entry646_manager_center_core_direct.test.mjs
+      - name: Pinned Wrangler
+        run: npm install --no-save wrangler@4.33.2
+      - name: Lease, snapshot 46 live UI assets, dry-run
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          cat >/tmp/archive-release-functions <<'BASH'
+          version(){
+            curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$1/deployments" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const j=JSON.parse(s),a=Array.isArray(j.result)?j.result:j.result?.deployments||[],v=a[0]?.versions||[];if(!j.success||v.length!==1||Number(v[0].percentage)!==100)process.exit(2);console.log(v[0].version_id)});'
+          }
+          lease(){ test "$(version "$1")" = "$2"; }
+          ui_settings(){
+            curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/trendos-ui/settings" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const j=JSON.parse(s);if(!j.success||!Array.isArray(j.result?.bindings))process.exit(2);const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;const v={bindings:j.result.bindings.map(canon).sort((a,b)=>String(a.name).localeCompare(String(b.name))),compatibility_date:j.result.compatibility_date,compatibility_flags:(j.result.compatibility_flags||[]).slice().sort()};console.log(require("crypto").createHash("sha256").update(JSON.stringify(canon(v))).digest("hex"))});'
+          }
+          health(){
+            curl -fsS "$BACKEND_URL/v1/employee/core/health" >/tmp/archive-core.json
+            curl -fsS "$BACKEND_URL/v1/employee/auth/health" >/tmp/archive-auth.json
+            node -e 'const c=require("/tmp/archive-core.json"),a=require("/tmp/archive-auth.json");if(c.mode!=="GENERAL"||!c.schemaReady||a.mode!=="NATIVE"||!a.nativeOnly)process.exit(2);console.log("NATIVE_CORE_AUTH=PASS")'
+          }
+          BASH
+          source /tmp/archive-release-functions
+          lease trendos-ui "$PRE_UI"
+          lease trendos-d1-api "$PRE_BACKEND"
+          health
+          ui_settings >/tmp/ui-settings-before
+          git ls-tree -r --name-only "$UI_MANIFEST_BASE" | grep -E '^[^/]+\.(html|js|css)$' >/tmp/ui-assets.txt
+          test "$(wc -l </tmp/ui-assets.txt)" = 46
+          mkdir -p cloudflare-d1/frontend-dist
+          while IFS= read -r asset; do
+            mime="$(curl -fLsS --max-time 30 --output "cloudflare-d1/frontend-dist/$asset" --write-out '%{content_type}' "$UI_URL/$asset?archive-copy=$GITHUB_SHA")"
+            case "$asset" in *.js) case "$mime" in *javascript*|*ecmascript*) ;; *) exit 20;; esac;; *.html) case "$mime" in *html*) ;; *) exit 21;; esac;; *.css) case "$mime" in *css*) ;; *) exit 22;; esac;; esac
+            test -s "cloudflare-d1/frontend-dist/$asset"
+          done </tmp/ui-assets.txt
+          for asset in app.js config.js trend-master-resilience-v1931.js; do
+            git show "$BASE:$asset" >"/tmp/before-$asset"
+            cmp "/tmp/before-$asset" "cloudflare-d1/frontend-dist/$asset"
+            cp "$asset" "cloudflare-d1/frontend-dist/$asset"
+          done
+          lease trendos-ui "$PRE_UI"
+          lease trendos-d1-api "$PRE_BACKEND"
+          npx wrangler deploy --dry-run --config cloudflare-d1/wrangler.frontend.toml --outdir /tmp/archive-ui-dry >/tmp/archive-dry.log
+          echo SNAPSHOT_46_ONLY_3_UI_ASSETS_CHANGED=PASS
+      - name: Release UI only, preserve settings and guarded rollback
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          source /tmp/archive-release-functions
+          ui_new=""
+          extract(){ grep -iE 'Current Version ID:' /tmp/archive-ui-deploy.log | grep -Eo '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}' | tail -1; }
+          rollback(){
+            rc=$?;trap - ERR;set +e
+            [ -n "$ui_new" ] || ui_new="$(extract 2>/dev/null)"
+            if [ -n "$ui_new" ] && [ "$(version trendos-ui || true)" = "$ui_new" ]; then
+              npx wrangler rollback "$PRE_UI" --config cloudflare-d1/wrangler.frontend.toml --message 'Owner archive UI postflight failed' >/tmp/archive-ui-rollback.log && lease trendos-ui "$PRE_UI" && echo VERIFIED_UI_ROLLBACK=YES || echo UI_ROLLBACK_NEEDS_REVIEW=YES
+            else echo NO_ROLLBACK_WITHOUT_OWNED_VERSION=YES; fi
+            exit "$rc"
+          }
+          trap rollback ERR
+          lease trendos-ui "$PRE_UI"
+          lease trendos-d1-api "$PRE_BACKEND"
+          for asset in app.js config.js trend-master-resilience-v1931.js; do
+            curl -fLsS "$UI_URL/$asset?archive-final=$GITHUB_SHA" -o "/tmp/final-$asset"
+            cmp "/tmp/before-$asset" "/tmp/final-$asset"
+          done
+          npx wrangler deploy --config cloudflare-d1/wrangler.frontend.toml >/tmp/archive-ui-deploy.log
+          ui_new="$(extract)"
+          test -n "$ui_new" && test "$ui_new" != "$PRE_UI"
+          lease trendos-ui "$ui_new"
+          ui_settings >/tmp/ui-settings-after
+          cmp /tmp/ui-settings-before /tmp/ui-settings-after
+          found=0
+          for i in $(seq 1 15); do
+            curl -fLsS "$UI_URL/app.js?archive-post=$GITHUB_SHA-$i" -o /tmp/archive-app-new.js || true
+            if cmp -s /tmp/archive-app-new.js cloudflare-d1/frontend-dist/app.js; then found=1;break;fi
+            sleep 2
+          done
+          test "$found" = 1
+          while IFS= read -r asset; do
+            curl -fLsS --max-time 30 "$UI_URL/$asset?archive-post=$GITHUB_SHA" -o "/tmp/post-$asset"
+            cmp "/tmp/post-$asset" "cloudflare-d1/frontend-dist/$asset"
+          done </tmp/ui-assets.txt
+          lease trendos-ui "$ui_new"
+          lease trendos-d1-api "$PRE_BACKEND"
+          health
+          trap - ERR
+          echo NEW_UI_VERSION="$ui_new"
+          echo UI_ONLY_46_ASSETS_AND_SETTINGS_VERIFIED=PASS
+          echo BACKEND_UNCHANGED_NO_DB_OR_FINANCE_WRITES=PASS
