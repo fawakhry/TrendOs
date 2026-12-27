@@ -19572,5 +19572,32 @@
     "old_authority": "ACTIVE_WRITE",
     "new_authority": "FROZEN_MIGRATION_ONLY",
     "cutover": "NO_GO"
+  },
+  "owner_dashboard_and_unfinished_projects_20261227": {
+    "date": "2026-12-27",
+    "source_book": "TrendOS_MASTER_BOOK.md",
+    "entry": "ENTRY694-LEDGER-EVENT-20261227-01",
+    "owner_dashboard_pr": 361,
+    "initial_head": "cf4a0581d56d7d179dc6f9fe6542603d557d8fc4",
+    "corrected_candidate_head": "2608fc7bec5a677213a455326e7e7e9336ad0d6a",
+    "initial_ci": {
+      "success": [
+        52084048539
+      ],
+      "failed": [
+        52084048534,
+        52084048591,
+        52084048519,
+        52084048570
+      ]
+    },
+    "production_release": "NOT_RUN",
+    "read_only_preflight": "PENDING",
+    "old_master": "ACTIVE_WRITE",
+    "unified_catalog": "FROZEN_MIGRATION_ONLY",
+    "finance_retirement_scope": "PENDING_EXACT_REVIEW",
+    "owner_requested_unfinished_projects": "ZERO_GOOGLE_AND_BOOK_MIGRATION",
+    "privacy": "NO_CUSTOMER_DATA_COPIED",
+    "final_cutover": "NO_GO"
   }
 }
