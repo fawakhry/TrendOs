@@ -1,0 +1,20 @@
+name: Owner legacy web accounting retirement offline checks
+on:
+  push:
+    branches: [candidate/legacy-web-accounting-retirement-20261227]
+    paths: ['app.js','config.js','tests/frontend_legacy_web_accounting_retirement.test.cjs','.github/workflows/legacy-web-accounting-retirement-offline.yml']
+permissions: {contents: read}
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          node --check app.js
+          node --check config.js
+          node --test tests/frontend_legacy_web_accounting_retirement.test.cjs
+          node tests/frontend_order_status_ux_02cv.test.mjs
+          node --test tests/owner_dashboard_drilldown.test.cjs

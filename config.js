@@ -60,6 +60,8 @@ window.MATBAGY_SHEETS_FORCE_SSO = true;
 window.MATBAGY_SHEETS_DISABLE_PHONE = true;
 window.MATBAGY_SHEETS_DISABLE_ACTIVATION = true;
 window.MATBAGY_USE_EASY_STORE_FOR_ACCOUNTING = true;
+// Reversible retirement of old web launch UI only; no backend/data changes.
+window.MATBAGY_LEGACY_WEB_ACCOUNTING_RETIRED = true;
 window.MATBAGY_CUSTOMER_ACCOUNTS_PORTAL = true;
 window.MATBAGY_AUTO_INVOICE_REVIEW_LINK = true;
 window.MATBAGY_FAST_PRINT_UPLOAD_URL = '';
