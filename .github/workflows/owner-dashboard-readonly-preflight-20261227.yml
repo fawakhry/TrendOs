@@ -16,7 +16,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       BASE: ddbdb3c5e53550fee90e3e5972a28603285f34ea
       PRE_BACKEND: 345d6b59-1fb5-4104-a944-e11c580bf81f
-      PRE_UI: d15dc1d3-31b3-4194-a89e-c09d45a6d2f2
+      PRE_UI: 837d825f-6a8d-4fed-bab1-5e74c9e0a62e
       UI_URL: https://trendos-ui.trendmall-contact.workers.dev
       BACKEND_URL: https://trendos-d1-api.trendmall-contact.workers.dev
     steps:
