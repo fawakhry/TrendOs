@@ -1,0 +1,58 @@
+name: Archive Native and Windows retirement - readonly preflight
+on:
+  push:
+    branches: [candidate/owner-archive-desktop-retirement-20261227]
+    paths: ['.github/workflows/owner-archive-retirement-preflight-20261227.yml']
+permissions: {contents: read}
+concurrency:
+  group: trendos-t12-work-queue-owner-live-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BASE: 815cfdabf66f75e80fcc3f372d48761a3514ba89
+      PRE_UI: 80b93651-7ef9-49c1-b133-6964b607fa19
+      PRE_BACKEND: 41b6c603-a4fa-4893-99b0-c0d10deaf784
+      UI_URL: https://trendos-ui.trendmall-contact.workers.dev
+      BACKEND_URL: https://trendos-d1-api.trendmall-contact.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1,persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Offline contract tests and UI-only delta
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 --no-tags origin "$BASE"
+          test -z "$(git diff --name-only "$BASE" HEAD -- cloudflare-d1)"
+          node --check app.js
+          node --check config.js
+          node --check trend-master-resilience-v1931.js
+          node --test tests/owner_dashboard_drilldown.test.cjs tests/frontend_legacy_web_accounting_retirement.test.cjs tests/owner_archive_native_read.test.cjs
+          node tests/frontend_order_status_ux_02cv.test.mjs
+          node tests/entry646_manager_center_core_direct.test.mjs
+      - name: Pin deployed versions, exact 3 previous UI assets
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          for name in trendos-d1-api trendos-ui; do
+            if [ "$name" = trendos-ui ]; then expected="$PRE_UI"; else expected="$PRE_BACKEND"; fi
+            curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$name/deployments" >"/tmp/live-$name.json"
+            NAME="$name" EXPECTED="$expected" node <<'NODE'
+          const j=require('/tmp/live-'+process.env.NAME+'.json'),a=Array.isArray(j.result)?j.result:j.result?.deployments||[],v=a[0]?.versions||[];
+          if(!j.success||v.length!==1||Number(v[0].percentage)!==100||v[0].version_id!==process.env.EXPECTED)throw Error('Live version drift, no release');
+          console.log('LEASED='+process.env.NAME+' '+v[0].version_id);
+          NODE
+          done
+          bad=0
+          for asset in app.js config.js trend-master-resilience-v1931.js; do
+            curl -fLsS --max-time 30 "$UI_URL/$asset?owner-native-archive=$GITHUB_SHA" -o "/tmp/live-$asset"
+            git show "$BASE:$asset" >"/tmp/base-$asset"
+            if cmp -s "/tmp/live-$asset" "/tmp/base-$asset"; then echo "PARITY=$asset"; else echo "DRIFT=$asset"; sha256sum "/tmp/live-$asset" "/tmp/base-$asset";bad=1;fi
+          done
+          test "$bad" = 0
+          echo UI_ONLY_PREFLIGHT_VERIFIED=YES
