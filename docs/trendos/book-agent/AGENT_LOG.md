@@ -770,3 +770,6 @@
 
 ## 2026-12-27 / OWNER-DASH-20261227-02
 - Live release #52085535020 PASS, 46 assets/settings verified and real read-only ready/delivered navigation passed. Archive reader still legacy bridge error; track OWNER-DASH-20261227-02. Owner confirmed new Windows authority, PR364 old web retirement candidate tested not deployed. Zero Google PR362/363 and copy-only book candidate progress, no customer data/finance deletion or book cutover.
+
+## 2026-12-27 / ENTRY694-LEDGER-EVENT-20261227-03
+- Owner Native archive view/Windows old-web retirement UI live #52086475144; real viewer 4,122 orders page1+2 confirmed, direct old web launch blocked. Archive guard restored live #52086963058 with 12 trigger metadata and 32/32 tests; 878 complete ready and 311 partial, no business data writes. Backend 1da15c33… UI 989d58eb…; keep approved archive flag in future source. Six remaining Master panels, baseline legacy CI and Windows connector pending. No old source deletion.

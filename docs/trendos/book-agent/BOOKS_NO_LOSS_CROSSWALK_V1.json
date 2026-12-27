@@ -19622,5 +19622,29 @@
     "old_master": "ACTIVE_WRITE",
     "catalog": "FROZEN_MIGRATION_ONLY",
     "book_cutover": "NO_GO"
+  },
+  "owner_native_archive_and_legacy_web_ui_retirement_live_20261227": {
+    "date": "2026-12-27",
+    "entry": "ENTRY694-LEDGER-EVENT-20261227-03",
+    "ui_pr": 365,
+    "ui_release_run": 52086475144,
+    "ui_release_head": "ef56be017bfb12a2a246ac34eee987b6ac29caef",
+    "new_ui": "989d58eb-fcfe-4171-8c3b-b049f4f49195",
+    "native_archive_view": "PASS_4122_ORDERS_413_PAGES_1_2",
+    "legacy_web_ui": "RETIRED_VERIFIED_DIRECT_CLICK_BLOCKED",
+    "windows": "OWNER_SELECTED_NOT_CONNECTED",
+    "archive_flag_pr": 366,
+    "archive_flag_release_run": 52086963058,
+    "current_release_source": "acdf271cca545e95619753c15b35eeba87f65e50",
+    "new_backend": "1da15c33-dbae-4229-988b-0aadf2707715",
+    "guard_triggers": 12,
+    "archive_tests_passed": 32,
+    "archive_eligibility_ui": "878_FULL_PRINT_311_PARTIAL_REVIEW",
+    "actual_order_mutation": 0,
+    "other_master_panels_failed": 6,
+    "accounting_data_deletions": 0,
+    "old_master": "ACTIVE_WRITE",
+    "catalog": "FROZEN_MIGRATION_ONLY",
+    "full_runtime_ci": "BASELINE_LEGACY_TEST_OPEN"
   }
 }
