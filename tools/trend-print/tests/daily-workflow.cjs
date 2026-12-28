@@ -1,0 +1,46 @@
+'use strict'
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{createHash}=require('node:crypto')
+const {ROUTES,dayFolder,cairoDay,mediaRules,planSheets,planDtf,priorityQueue,exceptionSummary,openDailySandbox}=require('../bridge/daily-workflow.cjs')
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'trend-daily-'))
+const approvals=new Map(),tenant='DEMO'
+const fake=(id,version=1)=>{const bytes=Buffer.from('synthetic-only:'+id+':'+version);return {orderId:id,tenant,version,bytes,mode:'OFFLINE_ONLY',printSha256:createHash('sha256').update(bytes).digest('hex')}}
+const q={getPrintCandidate:id=>approvals.get(id)||null}
+try{
+ const d1='2027-01-01',d2='2027-01-02',d3='2027-01-03'
+ assert.equal(cairoDay(new Date('2026-12-31T22:00:00Z')),d1)
+ assert.equal(dayFolder(d1),'01-01-2027')
+ const board=openDailySandbox(root,{tenant,queue:q,reviewRoot:root})
+ board.ensureDay(d1)
+ for(const dirs of Object.values(ROUTES))assert(fs.existsSync(path.join(root,dayFolder(d1),...dirs,'XX')))
+ assert.deepEqual(mediaRules('digitalSticker').sheetMm,[297,420])
+ assert.deepEqual(mediaRules('digitalCouche').sheetMm,[320,480])
+ assert.deepEqual(mediaRules('dtf').sheetMm,[600,1000])
+ assert(mediaRules('digitalPrintCut').requiresCutPair)
+ for(const id of ['ready','done','revoke','manualdone','sticker'])approvals.set(id,fake(id))
+ for(const [orderId,route] of [['ready','photoPrint'],['done','photoBoard'],['revoke','photoLaminate'],['waiting','sublimationPress'],['manualdone','sublimationPrint'],['sticker','digitalSticker']])board.stage({day:d1,route,orderId})
+ assert(board.markDone('done'))
+ const mpath=path.join(root,dayFolder(d1),...ROUTES.sublimationPrint),alternative=path.join(mpath,'تم الانتهاء');fs.mkdirSync(alternative);fs.renameSync(path.join(mpath,'manualdone'),path.join(alternative,'manualdone'))
+ assert(!board.markDone('waiting'))
+ approvals.delete('revoke')
+ const first=board.rollover(d1,d2)
+ assert.deepEqual(first.moved.map(x=>[x.orderId,x.state]).sort(),[['ready','READY'],['revoke','HOLD'],['sticker','HOLD'],['waiting','HOLD']])
+ assert(fs.existsSync(path.join(root,dayFolder(d1),...ROUTES.photoBoard,'XX','done')))
+ assert(fs.existsSync(path.join(alternative,'manualdone')))
+ assert.equal(board.rollover(d1,d2).moved.length,0)
+ assert(!fs.existsSync(path.join(root,dayFolder(d2),...ROUTES.sublimationPress,'Hold','waiting','print.png')))
+ approvals.set('waiting',fake('waiting'))
+ assert.equal(board.stage({day:d2,route:'sublimationPress',orderId:'waiting'}).state,'READY')
+ approvals.delete('waiting')
+ assert.equal(board.stage({day:d2,route:'sublimationPress',orderId:'waiting'}).state,'HOLD')
+ const second=board.rollover(d2,d3);assert.equal(second.moved.length,4);assert.equal(second.review.length,0)
+ const layout=planSheets([{id:'a',w:280,h:480},{id:'b',w:280,h:480},{id:'c',w:550,h:500},{id:'too-big',w:601,h:100}],{width:600,height:1000,margin:5,gap:5})
+ assert.deepEqual(layout.hold,['too-big']);assert.equal(layout.pages.length,1)
+ for(const page of layout.pages)for(const a of page.placements){assert(a.x>=5&&a.y>=5&&a.x+a.w<=595&&a.y+a.h<=995);for(const b of page.placements)if(a.id!==b.id)assert(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y)}
+ const sorted=priorityQueue([{orderId:'ordinary',state:'READY'},{orderId:'late',state:'READY',dueAt:10},{orderId:'urgent',state:'READY',priority:'urgent'},{orderId:'fly',state:'READY',priority:'fly'},{orderId:'waiting',state:'HOLD'}],20)
+ assert.deepEqual(sorted.map(x=>x.orderId),['fly','urgent','late','ordinary'])
+ assert.equal(planDtf([{id:'one',w:590,h:990},{id:'two',w:590,h:990}],{margin:5,gap:5}).pages.length,2)
+ assert.deepEqual(exceptionSummary([{orderId:'held',state:'HOLD',dueAt:19},{orderId:'wait',state:'AWAITING_APPROVAL',dueAt:22},{orderId:'done',state:'DONE',dueAt:1}],{now:20,dueSoonMs:5}),[{orderId:'held',reasons:['REVIEW_REQUIRED','OVERDUE']},{orderId:'wait',reasons:['WAITING_CUSTOMER','DUE_SOON']}])
+ const legacy=path.join(root,dayFolder(d3),...ROUTES.photoPrint,'unregistered.png');fs.writeFileSync(legacy,'legacy data')
+ const legacyResult=board.rollover(d3,'2027-01-04');assert(legacyResult.review.some(r=>r.entry==='unregistered.png'));assert(fs.existsSync(legacy))
+ console.log('PASS daily Arabic folder tree, Cairo day, exact format rules, both done aliases, READY/HOLD rollover, idempotence, approval/revocation, DTF sheet geometry and queue priority')
+}finally{fs.rmSync(root,{recursive:true,force:true})}

@@ -39,3 +39,7 @@ function cleanSnapshotRow(r){
  })
  return {...r,voice:!!voice,text:voice&&keep.length<=1&&(r.fallback||keep[0]===r.sender)?'':keep.join('\n')}
 }
+
+
+// Shared conservative classification for the offline bridge; no DOM required.
+if(typeof module!=='undefined'&&module.exports)module.exports={classify}

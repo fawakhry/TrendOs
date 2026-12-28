@@ -1,0 +1,1 @@
+{"order":{"id":"SYN-DEMO","customer":"TEST","intent":"price","quoteRequest":{"priceKey":"demo_sample_only","quantity":121,"unit":"piece","options":"بدون قص"}},"messages":[{"id":"synthetic-only","direction":"incoming","text":"بكام؟"}]}

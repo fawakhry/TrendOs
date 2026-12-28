@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "prices": {
+    "demo_sample_only": {"approved": true, "approvalVersion": "synthetic-test-only", "price": 17, "currency": "EGP", "unit": "sheet", "options": "بدون قص", "pieceUnit": "piece", "piecesPerUnit": 50, "rounding": "ceil"}
+  },
+  "flyCustomers": ["TEST-ONLY"],
+  "note": "Synthetic fixture only; never use as real prices or client names."
+}
